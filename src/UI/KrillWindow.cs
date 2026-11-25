@@ -185,6 +185,8 @@ namespace KRILL.UI
 		{
 			hiddenByPause = false;
 			UpdateVisibility();
+			// The pause menu's Settings may have toggled action group sets.
+			RequestRebuild();
 		}
 
 		private void UpdateVisibility()
@@ -212,7 +214,7 @@ namespace KRILL.UI
 			{
 				return;
 			}
-			activeSet = v.GroupOverride;
+			SyncActiveSet();
 			DeselectPart();
 			RequestRebuild();
 		}
@@ -249,8 +251,27 @@ namespace KRILL.UI
 			ClearPickerState();
 			selectedGroup = null;
 			selectedAxis = null;
+			SyncActiveSet();
 			DeselectPart();
 			RequestRebuild();
+		}
+
+		/// <summary>
+		/// The set the window shows and edits. In flight it is always the one
+		/// KrillActivation resolves (Default while stock's "action group sets" setting
+		/// is off), so the window never writes into a set the input path and
+		/// GetAxisState ignore; in the editor it is the tab's, forced to Default when off.
+		/// </summary>
+		private void SyncActiveSet()
+		{
+			if (HighLogic.LoadedSceneIsFlight && FlightGlobals.ActiveVessel != null)
+			{
+				activeSet = KrillActivation.ActiveSet(FlightGlobals.ActiveVessel);
+			}
+			else if (!GameSettings.ADDITIONAL_ACTION_GROUPS)
+			{
+				activeSet = 0;
+			}
 		}
 
 		private void Close()
@@ -329,11 +350,8 @@ namespace KRILL.UI
 			GameEvents.onGamePause.Add(HandleGamePause);
 			GameEvents.onGameUnpause.Add(HandleGameUnpause);
 
-			if (HighLogic.LoadedSceneIsFlight && FlightGlobals.ActiveVessel != null)
-			{
-				// Open already showing the vessel's REAL current set, not always Default.
-				activeSet = FlightGlobals.ActiveVessel.GroupOverride;
-			}
+			// Open already showing the vessel's REAL current set, not always Default.
+			SyncActiveSet();
 
 			Canvas canvas = gameObject.AddComponent<Canvas>();
 			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -414,6 +432,7 @@ namespace KRILL.UI
 			axisValueSlider = null;
 			axisValueLabel = null;
 			axisSliderHeld = false;
+			SyncActiveSet();
 
 			if (pickerKind == PickerKind.PickingPart)
 			{
@@ -647,8 +666,13 @@ namespace KRILL.UI
 
 		// ------------------------------------------------------------------ tabs
 
+		/// <summary>Stock shows only the Default set while its "action group sets" setting is off, and so does KRILL: no tab and no set-jump row.</summary>
 		private void BuildSetTabs()
 		{
+			if (!GameSettings.ADDITIONAL_ACTION_GROUPS)
+			{
+				return;
+			}
 			GameObject row = KrillUi.Go("Tabs", contentHost);
 			KrillUi.Horizontal(row, 0, 4f);
 			for (int s = 0; s <= Vessel.NumOverrideGroups; s++)
@@ -692,6 +716,10 @@ namespace KRILL.UI
 		/// </summary>
 		private void BuildSetJumpRow()
 		{
+			if (!GameSettings.ADDITIONAL_ACTION_GROUPS)
+			{
+				return;
+			}
 			GameObject row = KrillUi.Go("SetJump", contentHost);
 			KrillUi.Horizontal(row, 0, 4f);
 			for (int s = 0; s <= Vessel.NumOverrideGroups; s++)
@@ -1743,7 +1771,8 @@ namespace KRILL.UI
 			{
 				return;
 			}
-			if (m.GetAxisKind(activeSet, axis) == KrillAxisKind.Fixed)
+			bool wasFixed = m.GetAxisKind(activeSet, axis) == KrillAxisKind.Fixed;
+			if (wasFixed)
 			{
 				m.SetAxisKind(activeSet, axis, KrillAxisKind.Spring);
 				m.SetAxisRest(activeSet, axis, 0);
@@ -1763,7 +1792,27 @@ namespace KRILL.UI
 						break;
 				}
 			}
+			SettleSpringOnKindChange(m, axis, wasFixed);
 			RebuildContent();
+		}
+
+		/// <summary>
+		/// A Spring's live level outlives a kind/rest change (GetAxisState prefers it
+		/// over rest), so ramp it to the new rest; coming from Fixed the ramp starts at
+		/// the Fixed value, never at a stale level. A bound channel overwrites it next tick.
+		/// </summary>
+		private void SettleSpringOnKindChange(ModuleKrill m, int axis, bool wasFixed)
+		{
+			Vessel v = FlightGlobals.ActiveVessel;
+			if (!HighLogic.LoadedSceneIsFlight || v == null || m.GetAxisKind(activeSet, axis) != KrillAxisKind.Spring)
+			{
+				return;
+			}
+			if (wasFixed)
+			{
+				KrillAxisSignal.SetLive(v, activeSet, axis, m.GetAxisValue(activeSet, axis));
+			}
+			KrillAxisSignal.Release(v, activeSet, axis, m.GetAxisRest(activeSet, axis));
 		}
 
 		private void SetGroupName(int group, string text)
