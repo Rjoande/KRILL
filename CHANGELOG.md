@@ -4,6 +4,8 @@
 
 ### Fixed
 - Localizations: added missing line breaks in the tooltip of "Show joysticks known by name" setting.
+- **Spring axes go to their new rest at once** when their kind or rest value is changed from the window, instead of keeping the old value until the slider was touched (other mods reading the axis saw the old value too).
+- **With stock's action sets turned off, the window no longer offers sets**: no set tabs or set-jump row, and set-jump keys do nothing, matching what the rest of KRILL (and other mods reading it) already used, the Default set.
 
 ## v0.3.2
 
