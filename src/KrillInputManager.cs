@@ -105,7 +105,9 @@ namespace KRILL
 
 			foreach (KeyValuePair<int, KrillBind> kv in KrillSetKeymap.Binds)
 			{
-				if (keysAllowed && kv.Value.Matches())
+				// With stock's set setting off every press resolves against Default, so a
+				// jump would only move GroupOverride where nothing reads it.
+				if (keysAllowed && GameSettings.ADDITIONAL_ACTION_GROUPS && kv.Value.Matches())
 				{
 					// SetGroupOverride already no-ops when the set is unchanged.
 					v.SetGroupOverride(kv.Key);
