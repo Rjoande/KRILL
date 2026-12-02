@@ -32,7 +32,7 @@ groups 1-10 always have: same 5 override sets, same activation semantics, same c
 - Kerbal Space Program 1.12.5
 - [ModuleManager](https://github.com/sarbian/ModuleManager)
 - [ToolbarControl](https://github.com/linuxgurugamer/ToolbarControl) (adds the KRILL button to the stock toolbar / Blizzy's Toolbar)
-- The stock **"Action group sets"** general setting (`Advanced Settings → General → ADDITIONAL_ACTION_GROUPS`) must be enabled for the 5-set system to be available at all.
+- For the 5 action sets, stock's **Activate Action Sets** checkbox must be ticked (VAB/SPH, Action Groups mode; it is off in a new install). With it off, KRILL offers no sets and works on the Default set only.
 
 ## Installation
 
