@@ -1,3 +1,5 @@
+// The whole file is preview-only: a release build carries no trace of the console.
+#if KRILL_CONSOLE_PREVIEW
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,9 +10,7 @@ namespace KRILL.UI
 	/// hidden on every flight scene load, toggled by right-clicking the toolbar
 	/// icon; every Image has raycastTarget off so it never blocks flight input.
 	/// </summary>
-#if KRILL_CONSOLE_PREVIEW
 	[KSPAddon(KSPAddon.Startup.Flight, false)]
-#endif
 	public class KrillConsole : MonoBehaviour
 	{
 		private static KrillConsole current;
@@ -102,3 +102,4 @@ namespace KRILL.UI
 		}
 	}
 }
+#endif
