@@ -187,6 +187,46 @@ Known limitations & Future Plans
   speed table with the system culture. KRILL's own speed steps are stored as
   numbers and are unaffected.
 
+Sending logs and screenshots
+----------------------------
+
+If a bug is hard to describe, files help more than words. Zip them and upload
+the archive here — no account needed:
+
+https://www.dropbox.com/request/3yix5g4b6kxagxwebn10
+
+Name the zip KRILL_<issue number or forum nick>.zip (for example
+KRILL_issue12.zip or KRILL_forum-yournick.zip) and mention it in your issue or
+forum post.
+
+Useful files, in order of importance:
+
+- KSP.log, in the KSP folder;
+- Player.log:
+  - Windows: %USERPROFILE%\AppData\LocalLow\Squad\Kerbal Space
+    Program\Player.log
+  - Linux: ~/.config/unity3d/Squad/Kerbal Space Program/Player.log
+  - macOS: ~/Library/Logs/Unity/Player.log
+- the whole GameData/KRILL/PluginData/ folder: your key, set-jump, axis and
+  joystick maps (keymap.cfg, setkeymap.cfg, axiskeymap.cfg, axiskeys.cfg,
+  devices.cfg), when a key, button or axis misbehaves;
+- settings.cfg, in the KSP folder: stock's keys for groups 1-10, its custom
+  axes 1-4 and the action sets switch;
+- GameData/ModuleManager.ConfigCache, when KRILL is missing from some parts
+  (it is added to every part by a ModuleManager patch);
+- screenshots (F1, saved in Screenshots/), ideally with the KRILL window open;
+- the save (saves/<name>/persistent.sfs) or the .craft file, if the bug
+  depends on a specific vessel or situation: group and axis assignments travel
+  with the craft.
+
+Please reproduce the problem in a fresh game session first, then quit KSP
+before zipping, so the logs are complete.
+
+Privacy. Logs contain the paths of your KSP install, which on Windows usually
+include your user name. Edit them out if you prefer; it does not affect the
+diagnosis. Dropbox asks for a name and an email before uploading: a nickname
+is fine. Files are deleted once the issue is closed.
+
 License
 -------
 
