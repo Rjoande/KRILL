@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.4
+
+### Changed
+
+- The KRILL window stays visible behind the pause menu and can still be moved; `F2` still hides it.
+
 ## v0.3.3
 
 ### Fixed

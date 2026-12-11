@@ -60,6 +60,44 @@ namespace KRILL.UI
 			return go;
 		}
 
+		/// <summary>
+		/// Moves a root canvas out of the overlay and into KSP's UI camera stack,
+		/// <paramref name="depthBehind"/> units behind the stock dialog canvas: above
+		/// the game UI but under the pause menu and every stock popup (an overlay
+		/// canvas is drawn after every camera, so always on top). Camera, sorting
+		/// layer, order and GameObject layer are copied from the dialog canvas at
+		/// runtime, since they live in the prefab. Returns false, leaving the canvas
+		/// an overlay, if that canvas is missing or not camera-space.
+		/// Same helper as Situational Awareness's SaUi.PlaceBehindDialogs.
+		/// </summary>
+		public static bool PlaceBehindDialogs(Canvas canvas, float depthBehind)
+		{
+			KSP.UI.UIMasterController master = KSP.UI.UIMasterController.Instance;
+			Canvas dialogs = master != null ? master.dialogCanvas : null;
+			if (dialogs == null) return false;
+			Canvas root = dialogs.rootCanvas != null ? dialogs.rootCanvas : dialogs;
+			Camera camera = root.worldCamera;
+			if (root.renderMode != RenderMode.ScreenSpaceCamera || camera == null) return false;
+
+			canvas.renderMode = RenderMode.ScreenSpaceCamera;
+			canvas.worldCamera = camera;
+			canvas.sortingLayerID = dialogs.sortingLayerID;
+			float distance = root.planeDistance + depthBehind;
+			if (distance < camera.farClipPlane)
+			{
+				canvas.sortingOrder = dialogs.sortingOrder;
+				canvas.planeDistance = distance;
+			}
+			else
+			{
+				// No room behind the dialogs: fall back on the sort order alone.
+				canvas.sortingOrder = dialogs.sortingOrder - 1;
+				canvas.planeDistance = root.planeDistance;
+			}
+			canvas.gameObject.layer = dialogs.gameObject.layer;
+			return true;
+		}
+
 		public static Image Panel_(string name, Transform parent, Color color)
 		{
 			Image image = Go(name, parent).AddComponent<Image>();

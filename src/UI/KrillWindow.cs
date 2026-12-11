@@ -18,6 +18,8 @@ namespace KRILL.UI
 		private const float RowHeight = 24f;
 		private const float ListAreaHeight = 340f;
 		private const string InputLockId = "KRILL_WINDOW";
+		// Distance behind the stock dialog canvas, as for Situational Awareness's panel.
+		private const float CanvasDepthBehindDialogs = 2f;
 
 		private static KrillWindow current;
 
@@ -158,10 +160,9 @@ namespace KRILL.UI
 			}
 		}
 
-		// Independent flags: F2 and Esc can each be toggled on their own, the window
-		// stays hidden while either is active (ported from KrabEditorWindow).
+		// F2 hides the window; the pause menu does not (the canvas sits behind the
+		// stock dialogs, see PlaceBehindDialogs), so it stays readable and draggable.
 		private bool hiddenByUI;
-		private bool hiddenByPause;
 
 		private void HandleHideUI()
 		{
@@ -177,26 +178,28 @@ namespace KRILL.UI
 
 		private void HandleGamePause()
 		{
-			hiddenByPause = true;
-			UpdateVisibility();
+			// A scene pick makes no sense with the game paused. Escape itself never
+			// gets here mid-pick (the pick lock blocks the menu); focus loss can.
+			if (pickerKind != PickerKind.None)
+			{
+				CancelPicker();
+			}
 		}
 
 		private void HandleGameUnpause()
 		{
-			hiddenByPause = false;
-			UpdateVisibility();
-			// The pause menu's Settings may have toggled action group sets.
+			// The pause menu's Settings may have rebound stock groups 1-10, shown here.
 			RequestRebuild();
 		}
 
 		private void UpdateVisibility()
 		{
-			bool visible = !hiddenByUI && !hiddenByPause;
+			bool visible = !hiddenByUI;
 			if (!visible && pickerKind != PickerKind.None)
 			{
 				// A part/action pick holds an input lock and needs its now-invisible prompt
 				// to make sense, so cancel it. Key and axis captures are not touched: they
-				// live in KrillInputManager and Escape cancels them before the pause menu.
+				// live in KrillInputManager.
 				CancelPicker();
 			}
 			gameObject.SetActive(visible);
@@ -342,9 +345,9 @@ namespace KRILL.UI
 			GameEvents.OnVesselOverrideGroupChanged.Add(OnVesselSetChanged);
 			GameEvents.onVesselChange.Add(OnActiveVesselChanged);
 			KrillActivation.GroupActivated += OnGroupActivated;
-			// The window hides for the pause menu and for F2, like every other KSP UI.
-			// Toggling gameObject.SetActive also stops Update/LateUpdate and tears down
-			// no state; FocusLock.OnDisable drops the hover lock if the pointer was on it.
+			// F2 hides the window like every other KSP UI. Toggling gameObject.SetActive
+			// also stops Update/LateUpdate and tears down no state; FocusLock.OnDisable
+			// drops the hover lock if the pointer was on it. Pause only cancels a pick.
 			GameEvents.onHideUI.Add(HandleHideUI);
 			GameEvents.onShowUI.Add(HandleShowUI);
 			GameEvents.onGamePause.Add(HandleGamePause);
@@ -354,8 +357,11 @@ namespace KRILL.UI
 			SyncActiveSet();
 
 			Canvas canvas = gameObject.AddComponent<Canvas>();
+			// Overlay only as the fallback: behind the stock dialogs the window can stay
+			// up under the pause menu without covering it.
 			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
 			canvas.sortingOrder = 900;
+			KrillUi.PlaceBehindDialogs(canvas, CanvasDepthBehindDialogs);
 			CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
 			scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
 			scaler.scaleFactor = GameSettings.UI_SCALE;
