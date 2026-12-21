@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Keys and buttons can be given a name (up to 20 characters), shown in the window in place of the key, e.g. `Lasers (VKBsim.B10)`.
+
+### Changed
+
+- The joysticks known by name are always available in a new "Keys and controllers" section at the bottom of the window, which also lists every key KRILL uses; the setting that showed them is gone.
+
 ## v0.3.4
 
 ### Changed
