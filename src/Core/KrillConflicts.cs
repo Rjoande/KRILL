@@ -35,7 +35,7 @@ namespace KRILL
 				}
 				if (candidate.ConflictsWith(kv.Value))
 				{
-					hits.Add("KRILL group " + kv.Key + " (" + kv.Value.Describe() + ")");
+					hits.Add("KRILL group " + kv.Key + " (" + KrillInputNames.DisplayWithRaw(kv.Value) + ")");
 				}
 			}
 
@@ -47,7 +47,7 @@ namespace KRILL
 				}
 				if (candidate.ConflictsWith(kv.Value))
 				{
-					hits.Add("KRILL set-jump " + kv.Key + " (" + kv.Value.Describe() + ")");
+					hits.Add("KRILL set-jump " + kv.Key + " (" + KrillInputNames.DisplayWithRaw(kv.Value) + ")");
 				}
 			}
 
@@ -95,7 +95,7 @@ namespace KRILL
 			}
 			if (candidate.ConflictsWith(slot))
 			{
-				hits.Add("KRILL axis " + axis + (plus ? " + key (" : " - key (") + slot.Describe() + ")");
+				hits.Add("KRILL axis " + axis + (plus ? " + key (" : " - key (") + KrillInputNames.DisplayWithRaw(slot) + ")");
 			}
 		}
 

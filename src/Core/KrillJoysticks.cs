@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using UnityEngine;
@@ -50,6 +51,8 @@ namespace KRILL
 			public int index;
 			public string name;
 			public string label;
+			/// <summary>UTC ticks of the last label change by the player; 0 = automatic label, 1 = older label that does not look automatic. The newest wins when names are shared with ELK.</summary>
+			public long date;
 		}
 
 		private static List<Device> devices;
@@ -64,6 +67,12 @@ namespace KRILL
 		}
 
 		// ------------------------------------------------------------ KeyCode math
+
+		/// <summary>Any joystick button, of "any joystick" (JoystickButtonN) or of a numbered one.</summary>
+		public static bool IsButton(KeyCode code)
+		{
+			return code >= KeyCode.JoystickButton0 && code <= KeyCode.Joystick8Button19;
+		}
 
 		public static bool IsSpecificButton(KeyCode code)
 		{
@@ -123,8 +132,37 @@ namespace KRILL
 			return true;
 		}
 
-		/// <summary>First word of the device name kept to the allowed characters, made unique; "JoyN" if nothing usable is left.</summary>
-		private static string DefaultLabel(string name, int index)
+		/// <summary>First word of the device name kept to the allowed characters, made unique among the other devices; "JoyN" if nothing usable is left.</summary>
+		private static string DefaultLabel(string name, int index, Device self = null)
+		{
+			string label = LabelBase(name);
+			if (label.Length == 0)
+			{
+				label = "Joy" + index;
+			}
+			if (!LabelTaken(label, self))
+			{
+				return label;
+			}
+			string stem = label.Length > MaxLabelLength - 1 ? label.Substring(0, MaxLabelLength - 1) : label;
+			for (int n = 2; n < 100; n++)
+			{
+				if (!LabelTaken(stem + n, self))
+				{
+					return stem + n;
+				}
+			}
+			return "Joy" + index;
+		}
+
+		private static bool LabelTaken(string label, Device self)
+		{
+			Device d = ByLabel(label);
+			return d != null && d != self;
+		}
+
+		/// <summary>The first word of a device name, kept to the characters a label allows, at most MaxLabelLength.</summary>
+		private static string LabelBase(string name)
 		{
 			StringBuilder sb = new StringBuilder();
 			for (int i = 0; i < name.Length && sb.Length < MaxLabelLength; i++)
@@ -144,20 +182,43 @@ namespace KRILL
 				}
 				sb.Append(c);
 			}
-			string label = sb.Length > 0 ? sb.ToString() : "Joy" + index;
-			if (ByLabel(label) == null)
+			return sb.ToString();
+		}
+
+		/// <summary>
+		/// Date for a label saved before labels had one: 0 (automatic) when it is what
+		/// DefaultLabel would give, its stem followed by digits, or "Joy" + digits;
+		/// 1 otherwise, so a name the player chose still beats an automatic one.
+		/// </summary>
+		private static long UndatedLabelDate(Device d)
+		{
+			if (d.label == DefaultLabel(d.name, d.index, d))
 			{
-				return label;
+				return 0;
 			}
-			string stem = label.Length > MaxLabelLength - 1 ? label.Substring(0, MaxLabelLength - 1) : label;
-			for (int n = 2; n < 100; n++)
+			string b = LabelBase(d.name);
+			string stem = b.Length > MaxLabelLength - 1 ? b.Substring(0, MaxLabelLength - 1) : b;
+			if (stem.Length > 0 && DigitsAfter(d.label, stem) || DigitsAfter(d.label, "Joy"))
 			{
-				if (ByLabel(stem + n) == null)
+				return 0;
+			}
+			return 1;
+		}
+
+		private static bool DigitsAfter(string label, string prefix)
+		{
+			if (label.Length <= prefix.Length || !label.StartsWith(prefix, StringComparison.Ordinal))
+			{
+				return false;
+			}
+			for (int i = prefix.Length; i < label.Length; i++)
+			{
+				if (label[i] < '0' || label[i] > '9')
 				{
-					return stem + n;
+					return false;
 				}
 			}
-			return "Joy" + index;
+			return true;
 		}
 
 		/// <summary>Renames a device's label and saves. False (nothing written) when the label is invalid or taken by another device.</summary>
@@ -175,8 +236,17 @@ namespace KRILL
 			}
 			if (d.label != label)
 			{
+				// Hand-written "label.Bn" tokens in the keymaps parse only under the old
+				// label: load them now and write them back in canonical form after.
+				KrillKeymap.EnsureLoaded();
+				KrillSetKeymap.EnsureLoaded();
+				KrillAxisKeys.EnsureLoaded();
 				d.label = label;
+				d.date = DateTime.UtcNow.Ticks;
 				Save();
+				KrillKeymap.Rewrite();
+				KrillSetKeymap.Rewrite();
+				KrillAxisKeys.Rewrite();
 			}
 			return true;
 		}
@@ -307,7 +377,7 @@ namespace KRILL
 					Debug.LogWarning("[KRILL] all " + MaxJoysticks + " logical joystick indexes are taken: " + physical + " bound by index only");
 					return physical;
 				}
-				d = new Device { index = index, name = name, label = DefaultLabel(name, index) };
+				d = new Device { index = index, name = name, label = DefaultLabel(name, index), date = 0 };
 				devices.Add(d);
 				Save();
 				Debug.Log("[KRILL] joystick registered: Joystick" + index + " = " + name + " (" + d.label + "), now at " + k);
@@ -387,12 +457,27 @@ namespace KRILL
 					continue;
 				}
 				string label = entry.GetValue("label");
+				bool kept = IsValidLabel(label) && ByLabel(label) == null;
+				long date = -1;
+				if (!kept || !long.TryParse(entry.GetValue("date"), NumberStyles.Integer, CultureInfo.InvariantCulture, out date) || date < 0)
+				{
+					date = kept ? -1 : 0;
+				}
 				devices.Add(new Device
 				{
 					index = index,
 					name = name,
-					label = IsValidLabel(label) && ByLabel(label) == null ? label : DefaultLabel(name, index),
+					label = kept ? label : DefaultLabel(name, index),
+					date = date,
 				});
+			}
+			// Undated labels are judged once every device is in, so DefaultLabel sees them all.
+			foreach (Device d in devices)
+			{
+				if (d.date < 0)
+				{
+					d.date = UndatedLabelDate(d);
+				}
 			}
 			if (devices.Count == 0)
 			{
@@ -418,6 +503,7 @@ namespace KRILL
 				entry.AddValue("index", d.index);
 				entry.AddValue("name", d.name);
 				entry.AddValue("label", d.label);
+				entry.AddValue("date", d.date.ToString(CultureInfo.InvariantCulture));
 			}
 			Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
 			root.Save(FilePath);

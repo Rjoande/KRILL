@@ -61,6 +61,7 @@ namespace KRILL.UI
 		/// extended-axis data, folded otherwise.
 		/// </summary>
 		private static bool? axesSectionOpen;
+		private static bool inputsSectionOpen;
 
 		// Stock custom axes 1..4 map to these KSPAxisGroup values in array order
 		// (mirror rows A1-A4 in column 1, same read-only role as groups 1-10).
@@ -550,10 +551,7 @@ namespace KRILL.UI
 			{
 				BuildFooter(parts, gIdx >= 0 ? (GroupEntry?)groups[gIdx] : null);
 			}
-			if (KrillParams.ShowJoystickDevices)
-			{
-				BuildDevicesBlock();
-			}
+			BuildInputsSection();
 
 			// The layout has not measured the new content on this frame yet: setting the
 			// scroll position before a forced pass would be measured against a stale
@@ -612,7 +610,7 @@ namespace KRILL.UI
 					number = i,
 					isStock = false,
 					name = KrillQuery.GetGroupName(parts, activeSet, i) ?? DefaultGroupName(i),
-					bind = KrillKeymap.GetBind(i)?.Describe() ?? "-",
+					bind = KrillInputNames.DisplayWithRaw(KrillKeymap.GetBind(i)),
 				});
 			}
 			return list;
@@ -732,7 +730,7 @@ namespace KRILL.UI
 			{
 				int captured = s;
 				KrillBind bind = KrillSetKeymap.GetBind(captured);
-				string text = bind != null ? bind.Describe() : Loc("#LOC_KRILL_ui_setJumpEmpty");
+				string text = bind != null ? KrillInputNames.Display(bind) : Loc("#LOC_KRILL_ui_setJumpEmpty");
 				Button btn = KrillUi.TextButton(row.transform, text, () => StartSetCapture(captured),
 					KrillUi.Panel2, bind != null ? KrillUi.GreenHi : KrillUi.Muted, 10, 0f, 18f);
 				// Six equal shares of the row: a long bind description clips inside its own
@@ -770,7 +768,7 @@ namespace KRILL.UI
 				conflictSuffix = " (" + Loc("#LOC_KRILL_ui_conflicts") + ": " + string.Join(", ", conflicts) + ")";
 			}
 			KrillSetKeymap.SetBind(set, bind);
-			string msg = Localizer.Format("#LOC_KRILL_ui_setCaptureDone", SetLabel(set), bind.Describe()) + conflictSuffix;
+			string msg = Localizer.Format("#LOC_KRILL_ui_setCaptureDone", SetLabel(set), KrillInputNames.DisplayWithRaw(bind)) + conflictSuffix;
 			ScreenMessages.PostScreenMessage(msg, 5f, ScreenMessageStyle.UPPER_CENTER);
 			RebuildContent();
 		}
@@ -1270,10 +1268,10 @@ namespace KRILL.UI
 			}
 		}
 
-		/// <summary>A stock key as the window shows it: the physical code the KeyBinding holds, in "label.Bn" form when a joystick known by name sits there right now.</summary>
+		/// <summary>A stock key as the window shows it: the physical code the KeyBinding holds, read as KRILL's logical code ("label.Bn" when a joystick known by name sits there right now), by its name if it has one.</summary>
 		private static string StockCodeDescribe(KeyCode physical)
 		{
-			return KrillJoysticks.Describe(KrillJoysticks.LogicalIfKnown(physical));
+			return KrillInputNames.DisplayWithRaw(KrillInputNames.Single(KrillJoysticks.LogicalIfKnown(physical)));
 		}
 
 		private static string StockBindDescribe(int group)
@@ -1737,7 +1735,7 @@ namespace KRILL.UI
 			}
 			KrillAxisKeys.Set(axis, plus, bind);
 			ScreenMessages.PostScreenMessage(
-				Localizer.Format("#LOC_KRILL_ui_axisKeyCaptureDone", axis.ToString(), plus ? "+" : "-", bind.Describe()) + conflictSuffix,
+				Localizer.Format("#LOC_KRILL_ui_axisKeyCaptureDone", axis.ToString(), plus ? "+" : "-", KrillInputNames.DisplayWithRaw(bind)) + conflictSuffix,
 				5f, ScreenMessageStyle.UPPER_CENTER);
 			RebuildContent();
 		}
@@ -1990,14 +1988,14 @@ namespace KRILL.UI
 					kb.primary = new KeyCodeExtended(KrillJoysticks.Physical(bind.primary));
 					GameSettings.SaveSettings();
 				}
-				string msgStock = Localizer.Format("#LOC_KRILL_ui_captureDoneStock", group.ToString(), KrillJoysticks.Describe(bind.primary))
+				string msgStock = Localizer.Format("#LOC_KRILL_ui_captureDoneStock", group.ToString(), KrillInputNames.DisplayWithRaw(KrillInputNames.Single(bind.primary)))
 					+ (bind.modifiers.Count > 0 ? " " + Loc("#LOC_KRILL_ui_modifiersIgnored") : "") + conflictSuffix;
 				ScreenMessages.PostScreenMessage(msgStock, 5f, ScreenMessageStyle.UPPER_CENTER);
 			}
 			else
 			{
 				KrillKeymap.SetBind(group, bind);
-				string msg = Localizer.Format("#LOC_KRILL_ui_captureDone", group.ToString(), bind.Describe()) + conflictSuffix;
+				string msg = Localizer.Format("#LOC_KRILL_ui_captureDone", group.ToString(), KrillInputNames.DisplayWithRaw(bind)) + conflictSuffix;
 				ScreenMessages.PostScreenMessage(msg, 5f, ScreenMessageStyle.UPPER_CENTER);
 			}
 			RebuildContent();
@@ -2010,53 +2008,324 @@ namespace KRILL.UI
 		/// known by name (KrillJoysticks), with its editable label, its full name,
 		/// where it sits right now and a Forget button.
 		/// </summary>
-		private void BuildDevicesBlock()
-		{
-			GameObject block = KrillUi.Go("Devices", contentHost);
-			KrillUi.Vertical(block, 0, 2f);
-			Text head = KrillUi.Label(block.transform, Loc("#LOC_KRILL_ui_devicesHeader"), 10, KrillUi.Faint,
-				TextAnchor.MiddleLeft, FontStyle.Bold);
-			KrillUi.Size(head.gameObject, -1f, 16f);
+		// ------------------------------------------------- keys and controllers
 
+		private const float InputKeyWidth = 170f;
+		private const float InputNameWidth = 150f;
+		private const float InputsSectionMaxHeight = 260f;
+
+		/// <summary>One key or combination KRILL uses, with everything it is used for; key is its shared-form name key, null when it cannot be named.</summary>
+		private class InputRow
+		{
+			public KrillBind bind;
+			public string key;
+			public string raw;
+			public readonly List<string> uses = new List<string>();
+		}
+
+		/// <summary>
+		/// The fold section at the bottom: the joysticks known by name (label, device,
+		/// where it is now, Forget) and every key KRILL uses, each with its name field.
+		/// A name belongs to the key, so a key used in several places has one row.
+		/// </summary>
+		private void BuildInputsSection()
+		{
+			List<InputRow> rows = CollectInputRows();
 			IReadOnlyList<KrillJoysticks.Device> devices = KrillJoysticks.Devices;
+
+			GameObject block = KrillUi.Go("Inputs", contentHost);
+			KrillUi.Vertical(block, 0, 2f);
+
+			RectTransform head = KrillUi.Bordered("InputsHead", block.transform, KrillUi.HeadA, KrillUi.Line);
+			KrillUi.Size(head.gameObject, -1f, RowHeight);
+			KrillUi.Horizontal(head.gameObject, 4, 4f);
+			Text headText = KrillUi.Label(head, (inputsSectionOpen ? "▾ " : "▸ ") + Loc("#LOC_KRILL_ui_inputsSection"), 10, KrillUi.Faint,
+				TextAnchor.MiddleLeft, FontStyle.Bold);
+			KrillUi.Size(headText.gameObject, -1f, RowHeight, 1f);
+			Text countText = KrillUi.Label(head, Localizer.Format("#LOC_KRILL_ui_inputsCount", rows.Count.ToString(), devices.Count.ToString()),
+				10, KrillUi.Faint, TextAnchor.MiddleRight);
+			KrillUi.Size(countText.gameObject, 200f, RowHeight);
+			Button headBtn = head.gameObject.AddComponent<Button>();
+			headBtn.targetGraphic = head.GetComponent<Image>();
+			headBtn.onClick.AddListener(() =>
+			{
+				pendingRemovePart = false;
+				inputsSectionOpen = !inputsSectionOpen;
+				RebuildContent();
+			});
+			if (!inputsSectionOpen)
+			{
+				return;
+			}
+
+			// The whole open section scrolls inside one box, so the window never grows
+			// past the screen however many keys there are; it shrinks to fit a short list.
+			float contentHeight = InputsSectionHeight(devices.Count, rows.Count);
+			RectTransform box = KrillUi.ScrollList(block.transform, Mathf.Min(contentHeight, InputsSectionMaxHeight));
+
+			BuildSubHeader(box, Loc("#LOC_KRILL_ui_devicesHeader"));
 			if (devices.Count == 0)
 			{
-				Text none = KrillUi.Label(block.transform, Loc("#LOC_KRILL_ui_devicesNone"), 11, KrillUi.Muted);
+				Text none = KrillUi.Label(box, Loc("#LOC_KRILL_ui_devicesNone"), 11, KrillUi.Muted);
+				KrillUi.Size(none.gameObject, -1f, 20f);
+			}
+			else
+			{
+				BuildColumnHeads(box, new[] { Loc("#LOC_KRILL_ui_deviceColLabel"), Loc("#LOC_KRILL_ui_deviceColName"), Loc("#LOC_KRILL_ui_deviceColWhere"), "" },
+					new[] { 80f, 0f, 110f, 60f });
+				foreach (KrillJoysticks.Device d in devices)
+				{
+					BuildDeviceRow(box, d);
+				}
+			}
+
+			BuildSubHeader(box, Loc("#LOC_KRILL_ui_inputsHeader"));
+			if (rows.Count == 0)
+			{
+				Text none = KrillUi.Label(box, Loc("#LOC_KRILL_ui_inputsNone"), 11, KrillUi.Muted);
 				KrillUi.Size(none.gameObject, -1f, 20f);
 				return;
 			}
-			foreach (KrillJoysticks.Device d in devices)
+			BuildColumnHeads(box, new[] { Loc("#LOC_KRILL_ui_inputColKey"), Loc("#LOC_KRILL_ui_inputColName"), Loc("#LOC_KRILL_ui_inputColUse") },
+				new[] { InputKeyWidth, InputNameWidth, 0f });
+			foreach (InputRow r in rows)
 			{
-				int index = d.index;
-				GameObject row = KrillUi.Go("Device", block.transform);
-				KrillUi.Horizontal(row, 0, 8f);
-				KrillUi.Size(row, -1f, 22f);
-
-				// Committed on end-edit when valid and free; the rebuild shows what was kept.
-				InputField labelField = KrillUi.Field(row.transform, d.label, 80f, text =>
-				{
-					KrillJoysticks.SetLabel(index, text.Trim());
-					RebuildContent();
-				});
-				KrillUi.Size(labelField.gameObject, 80f, 20f);
-
-				Text name = KrillUi.Label(row.transform, "Joystick" + d.index + " = " + d.name, 11, KrillUi.Text);
-				KrillUi.Size(name.gameObject, 0f, 20f, 1f);
-				KrillUi.ClipText(name);
-
-				int now = KrillJoysticks.CurrentIndexOf(d.name);
-				string statusText = now == 0
-					? Loc("#LOC_KRILL_ui_deviceAbsent")
-					: Localizer.Format("#LOC_KRILL_ui_deviceNow", now.ToString());
-				Text status = KrillUi.Label(row.transform, statusText, 11, now == 0 ? KrillUi.Warn : KrillUi.Muted, TextAnchor.MiddleRight);
-				KrillUi.Size(status.gameObject, 110f, 20f);
-
-				KrillUi.TextButton(row.transform, Loc("#LOC_KRILL_ui_deviceForget"), () =>
-				{
-					KrillJoysticks.Forget(index);
-					RebuildContent();
-				}, KrillUi.Panel2, KrillUi.TanDim, 11, 60f, 22f);
+				BuildInputRow(box, r);
 			}
+			Text hint = KrillUi.Label(box, Loc("#LOC_KRILL_ui_inputsHint"), 10, KrillUi.Faint);
+			KrillUi.Size(hint.gameObject, -1f, 18f);
+			KrillUi.ClipText(hint);
+		}
+
+		/// <summary>
+		/// Height the open section's content needs, from the same row heights the
+		/// builders use: 3 of spacing between children, 4 of padding top and bottom,
+		/// 2 of border.
+		/// </summary>
+		private static float InputsSectionHeight(int deviceCount, int keyCount)
+		{
+			const float spacing = 3f;
+			float h = 18f + spacing;
+			h += deviceCount == 0 ? 20f + spacing : 14f + spacing + deviceCount * (22f + spacing);
+			h += 18f + spacing;
+			h += keyCount == 0 ? 20f + spacing : 14f + spacing + keyCount * (RowHeight - 3f + spacing) + 18f + spacing;
+			return h - spacing + 10f;
+		}
+
+		private static void BuildSubHeader(Transform parent, string text)
+		{
+			Text head = KrillUi.Label(parent, text, 10, KrillUi.Faint, TextAnchor.MiddleLeft, FontStyle.Bold);
+			KrillUi.Size(head.gameObject, -1f, 18f);
+		}
+
+		/// <summary>Small column titles over a block of rows; width 0 = the flexible column.</summary>
+		private static void BuildColumnHeads(Transform parent, string[] titles, float[] widths)
+		{
+			GameObject row = KrillUi.Go("Heads", parent);
+			KrillUi.Horizontal(row, 0, 0f);
+			KrillUi.Size(row, -1f, 14f);
+			for (int i = 0; i < titles.Length; i++)
+			{
+				Text t = KrillUi.Label(row.transform, titles[i], 9, KrillUi.Faint);
+				if (widths[i] > 0f)
+				{
+					KrillUi.Size(t.gameObject, widths[i], 14f);
+				}
+				else
+				{
+					KrillUi.Size(t.gameObject, 0f, 14f, 1f);
+				}
+				KrillUi.ClipText(t);
+				if (i < titles.Length - 1)
+				{
+					KrillUi.Size(KrillUi.Go("Gap", row.transform), 8f, 14f);
+				}
+			}
+		}
+
+		private void BuildDeviceRow(Transform parent, KrillJoysticks.Device d)
+		{
+			int index = d.index;
+			GameObject row = KrillUi.Go("Device", parent);
+			KrillUi.Horizontal(row, 0, 8f);
+			KrillUi.Size(row, -1f, 22f);
+
+			// Committed on end-edit when valid and free; the rebuild shows what was kept.
+			InputField labelField = KrillUi.Field(row.transform, d.label, 80f, text =>
+			{
+				KrillJoysticks.SetLabel(index, text.Trim());
+				RebuildContent();
+			});
+			KrillUi.Size(labelField.gameObject, 80f, 20f);
+
+			Text name = KrillUi.Label(row.transform, "Joystick" + d.index + " = " + d.name, 11, KrillUi.Text);
+			KrillUi.Size(name.gameObject, 0f, 20f, 1f);
+			KrillUi.ClipText(name);
+
+			int now = KrillJoysticks.CurrentIndexOf(d.name);
+			string statusText = now == 0
+				? Loc("#LOC_KRILL_ui_deviceAbsent")
+				: Localizer.Format("#LOC_KRILL_ui_deviceNow", now.ToString());
+			Text status = KrillUi.Label(row.transform, statusText, 11, now == 0 ? KrillUi.Warn : KrillUi.Muted, TextAnchor.MiddleRight);
+			KrillUi.Size(status.gameObject, 110f, 20f);
+
+			KrillUi.TextButton(row.transform, Loc("#LOC_KRILL_ui_deviceForget"), () =>
+			{
+				KrillJoysticks.Forget(index);
+				RebuildContent();
+			}, KrillUi.Panel2, KrillUi.TanDim, 11, 60f, 22f);
+		}
+
+		private void BuildInputRow(Transform parent, InputRow r)
+		{
+			GameObject row = KrillUi.Go("Input", parent);
+			KrillUi.Horizontal(row, 0, 8f);
+			KrillUi.Size(row, -1f, RowHeight - 3f);
+
+			Text keyText = KrillUi.Label(row.transform, r.raw, 11, KrillUi.Tan);
+			KrillUi.Size(keyText.gameObject, InputKeyWidth, 20f);
+			KrillUi.ClipText(keyText);
+
+			if (r.key != null)
+			{
+				string key = r.key;
+				InputField nameField = KrillUi.Field(row.transform, KrillInputNames.NameOf(key) ?? "", InputNameWidth,
+					text => OnInputNameEdited(key, text));
+				KrillUi.Size(nameField.gameObject, InputNameWidth, 20f);
+				nameField.characterLimit = KrillInputNames.MaxNameLength;
+				// Without a name of its own the field shows, greyed, what the window shows instead.
+				KrillUi.Placeholder(nameField, KrillInputNames.Display(r.bind));
+			}
+			else
+			{
+				Text noName = KrillUi.Label(row.transform, Loc("#LOC_KRILL_ui_inputNoName"), 10, KrillUi.Faint, TextAnchor.MiddleCenter);
+				KrillUi.Size(noName.gameObject, InputNameWidth, 20f);
+				KrillUi.ClipText(noName);
+			}
+
+			Text uses = KrillUi.Label(row.transform, string.Join(", ", r.uses.ToArray()), 11, KrillUi.Muted);
+			KrillUi.Size(uses.gameObject, 0f, 20f, 1f);
+			KrillUi.ClipText(uses);
+		}
+
+		private void OnInputNameEdited(string key, string text)
+		{
+			if (!KrillInputNames.SetName(key, text))
+			{
+				ScreenMessages.PostScreenMessage(Loc("#LOC_KRILL_ui_inputNameInvalid"), 4f, ScreenMessageStyle.UPPER_CENTER);
+			}
+			RebuildContent();
+		}
+
+		/// <summary>Every key KRILL uses or shows, in window order: stock groups 1-10, extended groups, set jumps, stock axis keys, extended axis keys.</summary>
+		private static List<InputRow> CollectInputRows()
+		{
+			List<InputRow> rows = new List<InputRow>();
+			for (int g = 1; g <= 10; g++)
+			{
+				KeyBinding kb = StockKeyBinding(g);
+				if (kb != null && kb.primary != null && !kb.primary.isNone)
+				{
+					AddInputUse(rows, KrillInputNames.Single(KrillJoysticks.LogicalIfKnown(kb.primary.code)),
+						Localizer.Format("#LOC_KRILL_ui_inputUseGroup", g.ToString()));
+				}
+			}
+			foreach (KeyValuePair<int, KrillBind> kv in Sorted(KrillKeymap.Binds))
+			{
+				AddInputUse(rows, kv.Value, Localizer.Format("#LOC_KRILL_ui_inputUseGroup", kv.Key.ToString()));
+			}
+			if (GameSettings.ADDITIONAL_ACTION_GROUPS)
+			{
+				foreach (KeyValuePair<int, KrillBind> kv in Sorted(KrillSetKeymap.Binds))
+				{
+					AddInputUse(rows, kv.Value, Localizer.Format("#LOC_KRILL_ui_inputUseSet", SetLabel(kv.Key)));
+				}
+			}
+			for (int a = 1; a <= KrillAxes.FirstExtended - 1; a++)
+			{
+				AxisKeyBinding akb = StockAxisKeyBinding(a);
+				if (akb != null)
+				{
+					AddStockAxisKey(rows, akb.plusKeyBinding, a, "+");
+					AddStockAxisKey(rows, akb.minusKeyBinding, a, "-");
+				}
+			}
+			List<int> axes = new List<int>(KrillAxisKeys.Binds.Keys);
+			axes.Sort();
+			foreach (int a in axes)
+			{
+				KrillAxisKeys.Pair p = KrillAxisKeys.Binds[a];
+				if (p.plus != null)
+				{
+					AddInputUse(rows, p.plus, Localizer.Format("#LOC_KRILL_ui_inputUseAxis", a.ToString(), "+"));
+				}
+				if (p.minus != null)
+				{
+					AddInputUse(rows, p.minus, Localizer.Format("#LOC_KRILL_ui_inputUseAxis", a.ToString(), "-"));
+				}
+			}
+			return rows;
+		}
+
+		private static void AddStockAxisKey(List<InputRow> rows, KeyBinding kb, int axis, string sign)
+		{
+			if (kb != null && kb.primary != null && !kb.primary.isNone)
+			{
+				AddInputUse(rows, KrillInputNames.Single(KrillJoysticks.LogicalIfKnown(kb.primary.code)),
+					Localizer.Format("#LOC_KRILL_ui_inputUseAxis", axis.ToString(), sign));
+			}
+		}
+
+		private static List<KeyValuePair<int, KrillBind>> Sorted(IReadOnlyDictionary<int, KrillBind> map)
+		{
+			List<KeyValuePair<int, KrillBind>> list = new List<KeyValuePair<int, KrillBind>>(map);
+			list.Sort((x, y) => x.Key.CompareTo(y.Key));
+			return list;
+		}
+
+		/// <summary>
+		/// Adds a use to the bind's row, and in a combination also to the row of each
+		/// joystick button in it ("part of Group 12"), so a button bound only inside a
+		/// combination can still be named on its own, as in ELK. Keyboard modifiers
+		/// get no row of their own.
+		/// </summary>
+		private static void AddInputUse(List<InputRow> rows, KrillBind bind, string use)
+		{
+			if (bind == null || bind.IsNone)
+			{
+				return;
+			}
+			AddInputRowUse(rows, bind, use);
+			if (bind.modifiers.Count == 0)
+			{
+				return;
+			}
+			string part = Localizer.Format("#LOC_KRILL_ui_inputUsePart", use);
+			foreach (KeyCode k in bind.modifiers)
+			{
+				if (KrillJoysticks.IsButton(k))
+				{
+					AddInputRowUse(rows, KrillInputNames.Single(k), part);
+				}
+			}
+			if (KrillJoysticks.IsButton(bind.primary))
+			{
+				AddInputRowUse(rows, KrillInputNames.Single(bind.primary), part);
+			}
+		}
+
+		/// <summary>Adds a use to the row of the same key (same shared-form key, or the same text when it has none), or a new row.</summary>
+		private static void AddInputRowUse(List<InputRow> rows, KrillBind bind, string use)
+		{
+			string key = KrillInputNames.KeyOf(bind);
+			string raw = bind.Describe();
+			InputRow row = rows.Find(r => key != null ? r.key == key : r.key == null && r.raw == raw);
+			if (row == null)
+			{
+				row = new InputRow { bind = bind, key = key, raw = raw };
+				rows.Add(row);
+			}
+			row.uses.Add(use);
 		}
 
 		// --------------------------------------------------------------- LateUpdate

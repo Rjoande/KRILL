@@ -424,6 +424,15 @@ namespace KRILL.UI
 			return field;
 		}
 
+		/// <summary>Grey italic text an empty field shows in place of its value.</summary>
+		public static void Placeholder(InputField field, string text)
+		{
+			Text ph = Label(field.transform, text, 12, Faint, TextAnchor.MiddleCenter, FontStyle.Italic);
+			Stretch(ph.rectTransform, 3f);
+			ph.supportRichText = false;
+			field.placeholder = ph;
+		}
+
 		/// <summary>Tiny square icon button. Stick to core Arrows (U+2190-21FF) or Dingbats: the dynamic OS font has no Supplemental Arrows-A.</summary>
 		public static Button IconButton(Transform parent, string glyph, UnityAction onClick,
 			Color textColor, float size = 20f)

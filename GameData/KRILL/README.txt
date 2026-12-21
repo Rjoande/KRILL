@@ -30,10 +30,16 @@ What it does
   plain Joystick2Button5 would land on whichever stick is number 2 today. A
   captured button is tied to the device's name instead, resolved every time it
   is polled, and shown as VKBsim.B5. The devices and their short labels live
-  in PluginData/devices.cfg; an optional block at the bottom of the window
-  (difficulty settings page) lets you rename a label, see where each device
-  sits right now, or forget one. An unplugged device's binds simply do nothing
-  until it is back. Groups 1-10 keep stock's own number-based key.
+  in PluginData/devices.cfg; the Keys and controllers section at the bottom of
+  the window lets you rename a label, see where each device sits right now, or
+  forget one. An unplugged device's binds simply do nothing until it is back.
+  Groups 1-10 keep stock's own number-based key.
+- Names for your keys: the same section lists every key and button KRILL uses,
+  and what for, each with a name field (up to 20 characters). Name VKBsim.B10
+  "Lasers" and the window shows Lasers (VKBsim.B10); a combination without a
+  name of its own is built from its keys' names (LeftShift+Lasers). Names are
+  global, in PluginData/inputnames.cfg, and belong to the key: whatever you
+  bind to it shows that name.
 - Non-blocking conflict warnings: if a key is already in use by another KRILL
   bind or by a stock keybind, you're told exactly what — nothing is ever
   silently overwritten or blocked.
@@ -209,7 +215,7 @@ Useful files, in order of importance:
   - macOS: ~/Library/Logs/Unity/Player.log
 - the whole GameData/KRILL/PluginData/ folder: your key, set-jump, axis and
   joystick maps (keymap.cfg, setkeymap.cfg, axiskeymap.cfg, axiskeys.cfg,
-  devices.cfg), when a key, button or axis misbehaves;
+  devices.cfg, inputnames.cfg), when a key, button or axis misbehaves;
 - settings.cfg, in the KSP folder: stock's keys for groups 1-10, its custom
   axes 1-4 and the action sets switch;
 - GameData/ModuleManager.ConfigCache, when KRILL is missing from some parts
