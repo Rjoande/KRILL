@@ -11,7 +11,8 @@ groups 1-10 always have: same 5 override sets, same activation semantics, same c
 - **Full symmetry with the 5 stock override sets** (Default + 4): every extended group can be assigned differently per set, exactly like stock groups 1-10 already are.
 - **A single 3-column window** (Action Groups | Parts | Actions), usable in the VAB/SPH and in flight: pick a group, pick a part, pick an action. No scrolling through six different screens.
 - **A global player keymap with "press it now" capture**: click Capture, press the key or joystick button you want, done. Works with keyboard keys and joystick buttons interchangeably, including layered modifier combinations for extended groups.
-- **Joystick buttons follow the device, not its number**: Windows hands out joystick numbers in a different order from one launch to the next, so a plain `Joystick2Button5` would land on whichever stick is number 2 today. A captured button is tied to the device's name instead, resolved every time it is polled, and shown as `VKBsim.B5`. The devices and their short labels live in `PluginData/devices.cfg`; an optional block at the bottom of the window (difficulty settings page) lets you rename a label, see where each device sits right now, or forget one. An unplugged device's binds simply do nothing until it is back. Groups 1-10 keep stock's own number-based key.
+- **Joystick buttons follow the device, not its number**: Windows hands out joystick numbers in a different order from one launch to the next, so a plain `Joystick2Button5` would land on whichever stick is number 2 today. A captured button is tied to the device's name instead, resolved every time it is polled, and shown as `VKBsim.B5`. The devices and their short labels live in `PluginData/devices.cfg`; the **Keys and controllers** section at the bottom of the window lets you rename a label, see where each device sits right now, or forget one. An unplugged device's binds simply do nothing until it is back. Groups 1-10 keep stock's own number-based key.
+- **Names for your keys**: the same section lists every key and button KRILL uses, and what for, each with a name field (up to 20 characters). Name `VKBsim.B10` "Lasers" and the window shows `Lasers (VKBsim.B10)`; a combination without a name of its own is built from its keys' names (`LeftShift+Lasers`). Names are global, in `PluginData/inputnames.cfg`, and belong to the key: whatever you bind to it shows that name.
 - **Non-blocking conflict warnings**: if a key is already in use by another KRILL bind or by a stock keybind, you're told exactly what — nothing is ever silently overwritten or blocked.
 - **Jump directly to any set** with its own dedicated key, independent of whichever set happens to be active right now (stock's F6/F7 only step through sets one at a time).
 - **A manual Trigger button**, to fire a group instantly in flight without touching its key at all (useful for testing a setup before binding it).
@@ -64,6 +65,8 @@ A few tested ways around it, using your device's own mapping software:
 - While the mouse is over the KRILL window, stock's own custom axes 1-4 stop reading the controller (stock pauses them whenever a UI holds the input lock, its own Input screen included); KRILL's extended axes keep following.
 - Not a KRILL bug, but easy to blame on it: in the stock editor's axis options, the **speed slider can show absurd percentages** (e.g. 66600 %) on systems whose locale uses a comma as decimal separator. Stock parses its own speed table with the system culture. KRILL's own speed steps are stored as numbers and are unaffected.
 
+What changed in each release is in the [CHANGELOG](https://github.com/Rjoande/KRILL/blob/main/CHANGELOG.md); what is planned next is in the [ROADMAP](https://github.com/Rjoande/KRILL/blob/dev/ROADMAP.md).
+
 ## Sending logs and screenshots
 
 If a bug is hard to describe, files help more than words. Zip them and upload the archive here — no account needed:
@@ -79,7 +82,7 @@ Useful files, in order of importance:
   - Windows: `%USERPROFILE%\AppData\LocalLow\Squad\Kerbal Space Program\Player.log`
   - Linux: `~/.config/unity3d/Squad/Kerbal Space Program/Player.log`
   - macOS: `~/Library/Logs/Unity/Player.log`
-- the whole `GameData/KRILL/PluginData/` folder: your key, set-jump, axis and joystick maps (`keymap.cfg`, `setkeymap.cfg`, `axiskeymap.cfg`, `axiskeys.cfg`, `devices.cfg`), when a key, button or axis misbehaves;
+- the whole `GameData/KRILL/PluginData/` folder: your key, set-jump, axis and joystick maps (`keymap.cfg`, `setkeymap.cfg`, `axiskeymap.cfg`, `axiskeys.cfg`, `devices.cfg`, `inputnames.cfg`), when a key, button or axis misbehaves;
 - `settings.cfg`, in the KSP folder: stock's keys for groups 1-10, its custom axes 1-4 and the action sets switch;
 - `GameData/ModuleManager.ConfigCache`, when KRILL is missing from some parts (it is added to every part by a ModuleManager patch);
 - screenshots (F1, saved in `Screenshots/`), ideally with the KRILL window open;
