@@ -37,7 +37,8 @@ PAYLOAD_EDITS = [
     ("[MIT](LICENSE).", "MIT. See LICENSE.txt."),
 ]
 
-IMAGE_LINE = re.compile(r"^\s*!\[[^\]]*\]\([^)]*\)\s*$")
+# A line of images only: plain ones, and linked ones such as the badge row.
+IMAGE_LINE = re.compile(r"^\s*(\[?!\[[^\]]*\]\([^)]*\)(\]\([^)]*\))?\s*)+$")
 LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 
 
