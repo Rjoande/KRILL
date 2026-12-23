@@ -39,6 +39,7 @@ PAYLOAD_EDITS = [
 
 # A line of images only: plain ones, and linked ones such as the badge row.
 IMAGE_LINE = re.compile(r"^\s*(\[?!\[[^\]]*\]\([^)]*\)(\]\([^)]*\))?\s*)+$")
+HEADER_IMAGE = re.compile(r"^\s*!\[([^\]]+)\]\([^)]*\)\s*$")
 LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 
 
@@ -79,8 +80,18 @@ def blank_before(out):
 def convert_readme(md):
     out = []
     para = []
+    first = True
     for raw in md.splitlines():
         line = raw.rstrip()
+        # The README opens with the header image instead of a "# " title: its
+        # alt text becomes the title of the text file.
+        header = HEADER_IMAGE.match(line) if first else None
+        if line.strip():
+            first = False
+        if header:
+            title = header.group(1).strip()
+            out += [title, "=" * len(title), ""]
+            continue
         if not line.strip() or IMAGE_LINE.match(line):
             flush_para(out, para)
             continue

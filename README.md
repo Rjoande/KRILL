@@ -1,9 +1,10 @@
-# KRILL - Kerbal Rebindable Inputs & Limitless groups
+![KRILL - Kerbal Rebindable Inputs & Limitless groups](https://rjoande.github.io/headers/krill.jpg)
+
+[![CKAN](https://img.shields.io/badge/CKAN-indexed-3fa34d?labelColor=1b2130)](https://github.com/KSP-CKAN/CKAN-meta/tree/master/KRILL)
+[![Version](https://img.shields.io/github/v/release/Rjoande/KRILL?include_prereleases&label=version&labelColor=1b2130&color=f2a541)](https://github.com/Rjoande/KRILL/releases)
 
 A Kerbal Space Program mod that extends the stock action-group system past its 10-group limit transparently. Groups 11 and up work exactly like
 groups 1-10 always have: same 5 override sets, same activation semantics, same career gate (the KRILL button shows up once your VAB/SPH unlocks custom action groups). If you already know how to use stock action groups, you already know how to use KRILL. The same goes for controller axes: stock stops at four custom axis groups, KRILL keeps counting.
-
-![KRILL logo](dev/header_KRILL1.png)
 
 ## What it does
 
