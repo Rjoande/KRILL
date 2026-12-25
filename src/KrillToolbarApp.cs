@@ -60,7 +60,8 @@ namespace KRILL
 			toolbarControl.AddToAllToolbars(
 				UI.KrillWindow.Open, UI.KrillWindow.CloseCurrent,
 				ApplicationLauncher.AppScenes.VAB | ApplicationLauncher.AppScenes.SPH
-					| ApplicationLauncher.AppScenes.FLIGHT | ApplicationLauncher.AppScenes.MAPVIEW,
+					| ApplicationLauncher.AppScenes.FLIGHT | ApplicationLauncher.AppScenes.MAPVIEW
+					| ApplicationLauncher.AppScenes.SPACECENTER,
 				MODID, "KrillButton",
 				"KRILL/Textures/KRILL_38",
 				"KRILL/Textures/KRILL_24",
@@ -115,6 +116,12 @@ namespace KRILL
 
 	[KSPAddon(KSPAddon.Startup.Flight, false)]
 	public class KrillToolbarAppFlight : KrillToolbarApp
+	{
+	}
+
+	/// <summary>In the Space Center the window shows only the keys and controllers section.</summary>
+	[KSPAddon(KSPAddon.Startup.SpaceCentre, false)]
+	public class KrillToolbarAppSpaceCenter : KrillToolbarApp
 	{
 	}
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using UnityEngine;
@@ -85,6 +86,82 @@ namespace KRILL
 			return string.Join(Separator.ToString(), mods.ToArray());
 		}
 
+		/// <summary>
+		/// The bind a shared-form key stands for, in KRILL's logical codes: for keys
+		/// that come from ELK. Null when an element is malformed or names a device
+		/// KRILL does not know (register it first: KrillJoysticks.Register).
+		/// </summary>
+		public static KrillBind BindOf(string key)
+		{
+			if (string.IsNullOrEmpty(key))
+			{
+				return null;
+			}
+			string[] parts = key.Split(Separator);
+			KrillBind bind = new KrillBind();
+			for (int i = 0; i < parts.Length; i++)
+			{
+				KeyCode code = CodeOf(parts[i]);
+				if (code == KeyCode.None)
+				{
+					return null;
+				}
+				if (i == parts.Length - 1)
+				{
+					bind.primary = code;
+				}
+				else
+				{
+					bind.modifiers.Add(code);
+				}
+			}
+			return bind;
+		}
+
+		/// <summary>Device name of a "B&lt;n&gt;@&lt;device name&gt;" element, null for any other element.</summary>
+		public static string DeviceOf(string element)
+		{
+			int at = element != null ? element.IndexOf('@') : -1;
+			return at > 1 && element[0] == 'B' ? element.Substring(at + 1) : null;
+		}
+
+		/// <summary>Readable text of a key whose bind cannot be built: "Name.Bn" for a button, the element as is otherwise.</summary>
+		public static string RawOf(string key)
+		{
+			string[] parts = (key ?? "").Split(Separator);
+			for (int i = 0; i < parts.Length; i++)
+			{
+				string device = DeviceOf(parts[i]);
+				if (device != null)
+				{
+					parts[i] = device + "." + parts[i].Substring(0, parts[i].IndexOf('@'));
+				}
+			}
+			return string.Join("+", parts);
+		}
+
+		private static KeyCode CodeOf(string element)
+		{
+			string device = DeviceOf(element);
+			if (device != null)
+			{
+				KrillJoysticks.Device d = KrillJoysticks.ByName(device);
+				string number = element.Substring(1, element.IndexOf('@') - 1);
+				if (d == null || !int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out int button)
+					|| button >= KrillJoysticks.ButtonsPerJoystick)
+				{
+					return KeyCode.None;
+				}
+				return KrillJoysticks.Code(d.index, button);
+			}
+			// Enum.TryParse also takes numbers: only names are a key in the shared form.
+			if (string.IsNullOrEmpty(element) || !char.IsLetter(element[0]) || !Enum.TryParse(element, out KeyCode code))
+			{
+				return KeyCode.None;
+			}
+			return code;
+		}
+
 		/// <summary>A bind of one key, for the stock KeyBindings (groups 1-10, stock axis keys).</summary>
 		public static KrillBind Single(KeyCode logical)
 		{
@@ -138,6 +215,52 @@ namespace KRILL
 			entries[key] = new Entry { name = clean, date = DateTime.UtcNow.Ticks };
 			Save();
 			return true;
+		}
+
+		// ------------------------------------------------------ shared with ELK
+
+		/// <summary>Every saved entry, removed names included (empty name): {"input", key, name, date} for KrillShared.ExportNames.</summary>
+		internal static List<string[]> Export()
+		{
+			EnsureLoaded();
+			List<string[]> list = new List<string[]>();
+			foreach (KeyValuePair<string, Entry> kv in entries)
+			{
+				list.Add(new[] { "input", kv.Key, kv.Value.name, kv.Value.date.ToString(CultureInfo.InvariantCulture) });
+			}
+			return list;
+		}
+
+		/// <summary>
+		/// Import of one name from ELK: applied only if strictly newer than the entry
+		/// here (none = oldest of all), kept with the received date, an empty name
+		/// removes. Not saved: the caller saves once with SaveImported.
+		/// </summary>
+		internal static bool Apply(string key, string name, long date)
+		{
+			string clean = Normalize(name);
+			if (string.IsNullOrEmpty(key) || key.Contains("{") || key.Contains("}") || Array.IndexOf(key.Split(Separator), "") >= 0)
+			{
+				return false;
+			}
+			if (clean == null)
+			{
+				Debug.LogWarning("[KRILL] name from ELK ignored, not a valid name: '" + name + "' for " + key.Replace(Separator, '+'));
+				return false;
+			}
+			EnsureLoaded();
+			if (entries.TryGetValue(key, out Entry e) && date <= e.date)
+			{
+				return false;
+			}
+			entries[key] = new Entry { name = clean, date = date };
+			return true;
+		}
+
+		internal static void SaveImported()
+		{
+			EnsureLoaded();
+			Save();
 		}
 
 		// -------------------------------------------------------------- display
@@ -207,7 +330,7 @@ namespace KRILL
 				string[] parts = node.GetValues("key");
 				string name = Normalize(node.GetValue("name"));
 				long date = 0;
-				if (parts.Length == 0 || name == null || !long.TryParse(node.GetValue("date"), out date))
+				if (parts.Length == 0 || name == null || !long.TryParse(node.GetValue("date"), NumberStyles.Integer, CultureInfo.InvariantCulture, out date))
 				{
 					Debug.LogWarning("[KRILL] dropping malformed input name entry (key, a valid name and a date are required): " + node);
 					continue;
@@ -229,7 +352,7 @@ namespace KRILL
 					entry.AddValue("key", part);
 				}
 				entry.AddValue("name", kv.Value.name);
-				entry.AddValue("date", kv.Value.date.ToString(System.Globalization.CultureInfo.InvariantCulture));
+				entry.AddValue("date", kv.Value.date.ToString(CultureInfo.InvariantCulture));
 			}
 			Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
 			root.Save(FilePath);

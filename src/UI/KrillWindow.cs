@@ -290,6 +290,9 @@ namespace KRILL.UI
 
 		// -------------------------------------------------------- scene abstraction
 
+		/// <summary>The Space Center window: no craft, only the keys and controllers section, always open.</summary>
+		private static bool InSpaceCenter => HighLogic.LoadedScene == GameScenes.SPACECENTER;
+
 		/// <summary>Parts of the craft being worked on — vessel in flight, ship in the editor.</summary>
 		private static IList<Part> ActiveParts()
 		{
@@ -399,7 +402,7 @@ namespace KRILL.UI
 			KrillUi.Size(title.gameObject, -1f, 22f, 1f);
 
 			Text badge = KrillUi.Label(bar,
-				Loc(HighLogic.LoadedSceneIsFlight ? "#LOC_KRILL_ui_flightBadge" : "#LOC_KRILL_ui_editorBadge"),
+				Loc(InSpaceCenter ? "#autoLOC_418731" : HighLogic.LoadedSceneIsFlight ? "#LOC_KRILL_ui_flightBadge" : "#LOC_KRILL_ui_editorBadge"),
 				10, KrillUi.Malachite, TextAnchor.MiddleRight);
 			KrillUi.Size(badge.gameObject, 90f, 22f);
 
@@ -441,6 +444,11 @@ namespace KRILL.UI
 			axisSliderHeld = false;
 			SyncActiveSet();
 
+			if (InSpaceCenter)
+			{
+				BuildInputsSection();
+				return;
+			}
 			if (pickerKind == PickerKind.PickingPart)
 			{
 				BuildSetTabs();
@@ -2001,20 +2009,15 @@ namespace KRILL.UI
 			RebuildContent();
 		}
 
-		// ------------------------------------------------------------------ devices
-
-		/// <summary>
-		/// Bottom block, shown only with the Difficulty setting on: one row per joystick
-		/// known by name (KrillJoysticks), with its editable label, its full name,
-		/// where it sits right now and a Forget button.
-		/// </summary>
 		// ------------------------------------------------- keys and controllers
 
 		private const float InputKeyWidth = 170f;
 		private const float InputNameWidth = 150f;
 		private const float InputsSectionMaxHeight = 260f;
+		// The Space Center window holds this section alone.
+		private const float InputsSectionMaxHeightSpaceCenter = 520f;
 
-		/// <summary>One key or combination KRILL uses, with everything it is used for; key is its shared-form name key, null when it cannot be named.</summary>
+		/// <summary>One key or combination KRILL or ELK uses, with everything it is used for; key is its shared-form name key, null when it cannot be named; bind is null for an ELK key KRILL cannot read as a bind.</summary>
 		private class InputRow
 		{
 			public KrillBind bind;
@@ -2039,21 +2042,25 @@ namespace KRILL.UI
 			RectTransform head = KrillUi.Bordered("InputsHead", block.transform, KrillUi.HeadA, KrillUi.Line);
 			KrillUi.Size(head.gameObject, -1f, RowHeight);
 			KrillUi.Horizontal(head.gameObject, 4, 4f);
-			Text headText = KrillUi.Label(head, (inputsSectionOpen ? "▾ " : "▸ ") + Loc("#LOC_KRILL_ui_inputsSection"), 10, KrillUi.Faint,
+			Text headText = KrillUi.Label(head, (inputsSectionOpen || InSpaceCenter ? "▾ " : "▸ ") + Loc("#LOC_KRILL_ui_inputsSection"), 10, KrillUi.Faint,
 				TextAnchor.MiddleLeft, FontStyle.Bold);
 			KrillUi.Size(headText.gameObject, -1f, RowHeight, 1f);
 			Text countText = KrillUi.Label(head, Localizer.Format("#LOC_KRILL_ui_inputsCount", rows.Count.ToString(), devices.Count.ToString()),
 				10, KrillUi.Faint, TextAnchor.MiddleRight);
 			KrillUi.Size(countText.gameObject, 200f, RowHeight);
-			Button headBtn = head.gameObject.AddComponent<Button>();
-			headBtn.targetGraphic = head.GetComponent<Image>();
-			headBtn.onClick.AddListener(() =>
+			bool open = inputsSectionOpen || InSpaceCenter;
+			if (!InSpaceCenter)
 			{
-				pendingRemovePart = false;
-				inputsSectionOpen = !inputsSectionOpen;
-				RebuildContent();
-			});
-			if (!inputsSectionOpen)
+				Button headBtn = head.gameObject.AddComponent<Button>();
+				headBtn.targetGraphic = head.GetComponent<Image>();
+				headBtn.onClick.AddListener(() =>
+				{
+					pendingRemovePart = false;
+					inputsSectionOpen = !inputsSectionOpen;
+					RebuildContent();
+				});
+			}
+			if (!open)
 			{
 				return;
 			}
@@ -2061,7 +2068,8 @@ namespace KRILL.UI
 			// The whole open section scrolls inside one box, so the window never grows
 			// past the screen however many keys there are; it shrinks to fit a short list.
 			float contentHeight = InputsSectionHeight(devices.Count, rows.Count);
-			RectTransform box = KrillUi.ScrollList(block.transform, Mathf.Min(contentHeight, InputsSectionMaxHeight));
+			float maxHeight = InSpaceCenter ? InputsSectionMaxHeightSpaceCenter : InputsSectionMaxHeight;
+			RectTransform box = KrillUi.ScrollList(block.transform, Mathf.Min(contentHeight, maxHeight));
 
 			BuildSubHeader(box, Loc("#LOC_KRILL_ui_devicesHeader"));
 			if (devices.Count == 0)
@@ -2079,7 +2087,7 @@ namespace KRILL.UI
 				}
 			}
 
-			BuildSubHeader(box, Loc("#LOC_KRILL_ui_inputsHeader"));
+			BuildSubHeader(box, Loc(KrillElkBridge.ListsElkBinds ? "#LOC_KRILL_ui_inputsHeaderElk" : "#LOC_KRILL_ui_inputsHeader"));
 			if (rows.Count == 0)
 			{
 				Text none = KrillUi.Label(box, Loc("#LOC_KRILL_ui_inputsNone"), 11, KrillUi.Muted);
@@ -2194,7 +2202,7 @@ namespace KRILL.UI
 				KrillUi.Size(nameField.gameObject, InputNameWidth, 20f);
 				nameField.characterLimit = KrillInputNames.MaxNameLength;
 				// Without a name of its own the field shows, greyed, what the window shows instead.
-				KrillUi.Placeholder(nameField, KrillInputNames.Display(r.bind));
+				KrillUi.Placeholder(nameField, r.bind != null ? KrillInputNames.Display(r.bind) : r.raw);
 			}
 			else
 			{
@@ -2217,7 +2225,7 @@ namespace KRILL.UI
 			RebuildContent();
 		}
 
-		/// <summary>Every key KRILL uses or shows, in window order: stock groups 1-10, extended groups, set jumps, stock axis keys, extended axis keys.</summary>
+		/// <summary>Every key KRILL uses or shows, in window order: stock groups 1-10, extended groups, set jumps, stock axis keys, extended axis keys, then ELK's slots.</summary>
 		private static List<InputRow> CollectInputRows()
 		{
 			List<InputRow> rows = new List<InputRow>();
@@ -2262,6 +2270,27 @@ namespace KRILL.UI
 				if (p.minus != null)
 				{
 					AddInputUse(rows, p.minus, Localizer.Format("#LOC_KRILL_ui_inputUseAxis", a.ToString(), "-"));
+				}
+			}
+			// ELK's slots, merged into the same rows, asked anew at every rebuild: a key
+			// captured in ELK shows up at the next refresh of this window.
+			foreach (string[] slot in KrillElkBridge.ExportBinds())
+			{
+				KrillBind bind = KrillInputNames.BindOf(slot[0]);
+				if (bind != null)
+				{
+					AddInputUse(rows, bind, slot[1]);
+				}
+				else if (!rows.Exists(r => r.key == slot[0]))
+				{
+					// A controller KRILL could not register (all indexes taken): still nameable.
+					InputRow row = new InputRow { key = slot[0], raw = KrillInputNames.RawOf(slot[0]) };
+					row.uses.Add(slot[1]);
+					rows.Add(row);
+				}
+				else
+				{
+					rows.Find(r => r.key == slot[0]).uses.Add(slot[1]);
 				}
 			}
 			return rows;

@@ -59,6 +59,7 @@ namespace KRILL
 		private static string[] names = new string[0];
 		private static float namesRefreshedAt = -1f;
 		private static readonly HashSet<string> warnedMissing = new HashSet<string>();
+		private static readonly HashSet<string> warnedFull = new HashSet<string>();
 
 		/// <summary>Known devices in file order. Read-only use: edit through SetLabel / Forget.</summary>
 		public static IReadOnlyList<Device> Devices
@@ -238,20 +239,95 @@ namespace KRILL
 			}
 			if (d.label != label)
 			{
-				// Hand-written "label.Bn" tokens in the keymaps parse only under the old
-				// label: load them now and write them back in canonical form after.
-				KrillKeymap.EnsureLoaded();
-				KrillSetKeymap.EnsureLoaded();
-				KrillAxisKeys.EnsureLoaded();
-				Debug.Log("[KRILL] joystick " + index + " (" + d.name + ") label: " + d.label + " -> " + label);
-				d.label = label;
-				d.date = DateTime.UtcNow.Ticks;
-				Save();
-				KrillKeymap.Rewrite();
-				KrillSetKeymap.Rewrite();
-				KrillAxisKeys.Rewrite();
+				ApplyLabel(d, label, DateTime.UtcNow.Ticks);
 			}
 			return true;
+		}
+
+		/// <summary>
+		/// Import of one label from ELK (notes: elk-integration-design.md): applied
+		/// only to a device known here, only if strictly newer, saved with the
+		/// received date. An invalid or taken label is skipped with a log line.
+		/// </summary>
+		internal static bool ImportLabel(string name, string label, long date)
+		{
+			Device d = name != null ? ByName(name.Trim()) : null;
+			if (d == null || date <= d.date)
+			{
+				return false;
+			}
+			Device other = IsValidLabel(label) ? ByLabel(label) : null;
+			if (!IsValidLabel(label) || other != null && other != d)
+			{
+				Debug.LogWarning("[KRILL] label from ELK for " + d.name + " ignored: '" + label + "' is " + (other != null ? "taken by Joystick" + other.index : "not a valid label"));
+				return false;
+			}
+			if (d.label == label)
+			{
+				d.date = date;
+				Save();
+			}
+			else
+			{
+				ApplyLabel(d, label, date);
+			}
+			return true;
+		}
+
+		private static void ApplyLabel(Device d, string label, long date)
+		{
+			// Hand-written "label.Bn" tokens in the keymaps parse only under the old
+			// label: load them now and write them back in canonical form after.
+			KrillKeymap.EnsureLoaded();
+			KrillSetKeymap.EnsureLoaded();
+			KrillAxisKeys.EnsureLoaded();
+			Debug.Log("[KRILL] joystick " + d.index + " (" + d.name + ") label: " + d.label + " -> " + label);
+			d.label = label;
+			d.date = date;
+			Save();
+			KrillKeymap.Rewrite();
+			KrillSetKeymap.Rewrite();
+			KrillAxisKeys.Rewrite();
+		}
+
+		/// <summary>
+		/// Registers a device by name alone, as a first capture would: first free
+		/// logical index, automatic label. For controllers only ELK's binds use, so
+		/// their label can be chosen here. Null when all indexes are taken.
+		/// </summary>
+		internal static Device Register(string name)
+		{
+			name = (name ?? "").Trim();
+			if (name.Length == 0)
+			{
+				return null;
+			}
+			Device d = ByName(name);
+			if (d != null)
+			{
+				return d;
+			}
+			int index = 0;
+			for (int i = 1; index == 0 && i <= MaxJoysticks; i++)
+			{
+				if (ByIndex(i) == null)
+				{
+					index = i;
+				}
+			}
+			if (index == 0)
+			{
+				if (warnedFull.Add(name))
+				{
+					Debug.LogWarning("[KRILL] all " + MaxJoysticks + " logical joystick indexes are taken: " + name + " (used by ELK) not registered, its label stays automatic");
+				}
+				return null;
+			}
+			d = new Device { index = index, name = name, label = DefaultLabel(name, index), date = 0 };
+			devices.Add(d);
+			Save();
+			Debug.Log("[KRILL] joystick registered: Joystick" + index + " = " + name + " (" + d.label + "), used by ELK");
+			return d;
 		}
 
 		/// <summary>Drops an entry: binds using its index fall back to that index taken literally.</summary>

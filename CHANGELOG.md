@@ -5,10 +5,18 @@
 ### Added
 
 - Keys and buttons can be given a name (up to 20 characters), shown in the window in place of the key, e.g. `Lasers (VKBsim.B10)`.
+- Key conflict warnings also cover ELK's keys, and ELK warns about KRILL's.
+- ELK shows KRILL's controller labels and key names, and keys used only by ELK can be named in KRILL.
+- Key and controller names already given in ELK are carried over when KRILL is installed.
+- The KRILL window opens in the Space Center too, with the keys and controllers section.
 
 ### Changed
 
 - The joysticks known by name are always available in a new "Keys and controllers" section at the bottom of the window, which also lists every key KRILL uses; the setting that showed them is gone.
+
+### For modders
+
+- `KrillShared`: public methods to ask which KRILL binds use a key and to read controller labels and key names.
 
 ## v0.3.4
 
