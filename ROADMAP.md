@@ -6,10 +6,13 @@ Planned changes. Nothing here is a promise: order and scope may change.
 
 ### Added
 - Key conflict warnings also cover ELK's keys, and ELK warns about KRILL's.
-- Controller and key names are shared with ELK: renaming one in either mod renames it in both.
+- ELK shows KRILL's controller labels and key names, and keys used only by ELK can be named in KRILL.
+- Key and controller names already given in ELK are carried over when KRILL is installed.
+- The KRILL window opens in the Space Center too, with the keys and controllers section.
+- Name a key: give a name to any key or combination, even one KRILL does not use.
 
 ### For modders
-- `KrillShared`: public methods to ask which KRILL binds use a key and to exchange controller and key names.
+- `KrillShared`: public methods to ask which KRILL binds use a key and to read controller labels and key names.
 
 ## Later
 

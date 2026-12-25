@@ -227,11 +227,13 @@ namespace KRILL
 			Device d = ByIndex(index);
 			if (d == null || !IsValidLabel(label))
 			{
+				Debug.LogWarning("[KRILL] joystick " + index + " label not changed: '" + label + "' is not a valid label");
 				return false;
 			}
 			Device other = ByLabel(label);
 			if (other != null && other != d)
 			{
+				Debug.LogWarning("[KRILL] joystick " + index + " label not changed: '" + label + "' is taken by Joystick" + other.index);
 				return false;
 			}
 			if (d.label != label)
@@ -241,6 +243,7 @@ namespace KRILL
 				KrillKeymap.EnsureLoaded();
 				KrillSetKeymap.EnsureLoaded();
 				KrillAxisKeys.EnsureLoaded();
+				Debug.Log("[KRILL] joystick " + index + " (" + d.name + ") label: " + d.label + " -> " + label);
 				d.label = label;
 				d.date = DateTime.UtcNow.Ticks;
 				Save();

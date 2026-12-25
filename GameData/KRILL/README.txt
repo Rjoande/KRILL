@@ -1,4 +1,4 @@
-KRILL - Kerbal Rebindable Inputs & Limitless groups
+Kerbal Rebindable Inputs & Limitless groups (KRILL)
 ===================================================
 
 A Kerbal Space Program mod that extends the stock action-group system past its
@@ -192,6 +192,10 @@ Known limitations & Future Plans
   systems whose locale uses a comma as decimal separator. Stock parses its own
   speed table with the system culture. KRILL's own speed steps are stored as
   numbers and are unaffected.
+
+What changed in each release is in the CHANGELOG
+(https://github.com/Rjoande/KRILL/blob/main/CHANGELOG.md); what is planned
+next is in the ROADMAP (https://github.com/Rjoande/KRILL/blob/dev/ROADMAP.md).
 
 Sending logs and screenshots
 ----------------------------

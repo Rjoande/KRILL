@@ -430,6 +430,9 @@ namespace KRILL.UI
 			Text ph = Label(field.transform, text, 12, Faint, TextAnchor.MiddleCenter, FontStyle.Italic);
 			Stretch(ph.rectTransform, 3f);
 			ph.supportRichText = false;
+			// Born in the state InputField would give it: switching it off later happens
+			// inside the canvas layout pass, which Unity reports as an error.
+			ph.enabled = string.IsNullOrEmpty(field.text);
 			field.placeholder = ph;
 		}
 
