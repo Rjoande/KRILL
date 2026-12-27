@@ -5,11 +5,7 @@ Planned changes. Nothing here is a promise: order and scope may change.
 ## Next
 
 ### Added
-- Key conflict warnings also cover ELK's keys, and ELK warns about KRILL's.
-- Controller and key names are shared with ELK: renaming one in either mod renames it in both.
-
-### For modders
-- `KrillShared`: public methods to ask which KRILL binds use a key and to exchange controller and key names.
+- Name a key: give a name to any key or combination, even one KRILL does not use.
 
 ## Later
 
