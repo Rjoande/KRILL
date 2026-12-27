@@ -98,7 +98,15 @@ Please reproduce the problem in a fresh game session first, then quit KSP before
 
 ## License
 
-[MIT](LICENSE).
+| Material | License | Author |
+|---|---|---|
+| Code, configs and localization | [MIT](LICENSE) | Rjoande |
+| Toolbar icons | [CC BY-SA 4.0](GameData/KRILL/Textures/LICENSE.txt) | Rjoande |
+| Logo, header and promotional images (repository only) | [CC BY-SA 4.0](dev/LICENSE.txt) | Rjoande |
+
+In screenshots only the KRILL window is covered, not the game graphics.
+
+Kerbal Space Program, the Kerbals and all related characters, names, marks and settings belong to their respective owners. They appear here as fan content and are not covered by this license. This project is not affiliated with or endorsed by the owners of Kerbal Space Program.
 
 ## Credits
 

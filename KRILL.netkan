@@ -3,7 +3,7 @@ identifier: KRILL
 $kref: '#/ckan/github/Rjoande/KRILL'
 $vref: '#/ckan/ksp-avc'
 x_netkan_version_edit: '^[vV]?(?<version>.+)$'
-license: MIT
+license: CC-BY-SA-4.0
 resources:
   homepage: https://forum.kerbalspaceprogram.com/topic/231507-1125-krill-kerbal-rebindable-inputs-limitless-groups/
 tags:

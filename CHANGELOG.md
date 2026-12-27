@@ -13,6 +13,7 @@
 ### Changed
 
 - The joysticks known by name are always available in a new "Keys and controllers" section at the bottom of the window, which also lists every key KRILL uses; the setting that showed them is gone.
+- The toolbar icons are now licensed CC BY-SA 4.0; code and configs stay MIT.
 
 ### For modders
 
