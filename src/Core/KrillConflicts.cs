@@ -10,7 +10,8 @@ namespace KRILL
 	/// channel. Two KRILL binds conflict per KrillBind.ConflictsWith; a stock
 	/// KeyBinding has no modifiers, so it conflicts with every bind on its key.
 	/// KRILL binds compare on their logical joystick codes, stock ones on the
-	/// physical code the device has right now (see KrillJoysticks).
+	/// physical code the device has right now (see KrillJoysticks). ELK's slots,
+	/// when ELK is installed, are its own answer (KrillElkBridge).
 	/// </summary>
 	public static class KrillConflicts
 	{
@@ -35,7 +36,7 @@ namespace KRILL
 				}
 				if (candidate.ConflictsWith(kv.Value))
 				{
-					hits.Add("KRILL group " + kv.Key + " (" + kv.Value.Describe() + ")");
+					hits.Add("KRILL group " + kv.Key + " (" + KrillInputNames.DisplayWithRaw(kv.Value) + ")");
 				}
 			}
 
@@ -47,7 +48,7 @@ namespace KRILL
 				}
 				if (candidate.ConflictsWith(kv.Value))
 				{
-					hits.Add("KRILL set-jump " + kv.Key + " (" + kv.Value.Describe() + ")");
+					hits.Add("KRILL set-jump " + kv.Key + " (" + KrillInputNames.DisplayWithRaw(kv.Value) + ")");
 				}
 			}
 
@@ -56,6 +57,9 @@ namespace KRILL
 				AddAxisKeyHit(hits, candidate, kv.Key, true, kv.Value.plus, excludeAxis, excludeAxisPlus);
 				AddAxisKeyHit(hits, candidate, kv.Key, false, kv.Value.minus, excludeAxis, excludeAxisPlus);
 			}
+
+			// ELK's slots after KRILL's own and before stock's keys.
+			hits.AddRange(KrillElkBridge.DescribeBindsOn(candidate));
 
 			// None while the candidate's joystick is not connected: nothing can clash.
 			KeyCode physical = KrillJoysticks.Physical(candidate.primary);
@@ -95,7 +99,7 @@ namespace KRILL
 			}
 			if (candidate.ConflictsWith(slot))
 			{
-				hits.Add("KRILL axis " + axis + (plus ? " + key (" : " - key (") + slot.Describe() + ")");
+				hits.Add("KRILL axis " + axis + (plus ? " + key (" : " - key (") + KrillInputNames.DisplayWithRaw(slot) + ")");
 			}
 		}
 

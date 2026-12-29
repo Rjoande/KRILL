@@ -104,10 +104,21 @@ namespace KRILL
 		public static string Describe(int axis, bool plus)
 		{
 			KrillBind b = Get(axis, plus);
-			return b != null ? b.Describe() : "-";
+			return KrillInputNames.DisplayWithRaw(b);
 		}
 
-		private static void EnsureLoaded()
+		/// <summary>Writes the file back in canonical form (KeyCode names only), if there is one.</summary>
+		public static void Rewrite()
+		{
+			if (File.Exists(FilePath))
+			{
+				EnsureLoaded();
+				Save();
+			}
+		}
+
+		/// <summary>Also called before a device label changes, so "label.Bn" tokens in the file are read under the old label.</summary>
+		internal static void EnsureLoaded()
 		{
 			if (pairs != null)
 			{

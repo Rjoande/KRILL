@@ -5,7 +5,7 @@ using KSP.Localization;
 namespace KRILL
 {
 	/// <summary>
-	/// KRILL section in the stock settings page (Difficulty -> KRILL), so global
+	/// KRILL section in the stock settings page (Difficulty -> KRILL Action Groups), so global
 	/// options never need a hand-edited cfg. The caps are pure UI bounds: data
 	/// above a cap is hidden, never touched or dropped.
 	/// </summary>
@@ -14,7 +14,7 @@ namespace KRILL
 		public override string Title => Localizer.Format("#LOC_KRILL_settings_title");
 		public override GameParameters.GameMode GameMode => GameParameters.GameMode.ANY;
 		public override string Section => "KRILL";
-		public override string DisplaySection => "KRILL";
+		public override string DisplaySection => Title;
 		public override int SectionOrder => 1;
 		public override bool HasPresets => false;
 
@@ -50,13 +50,6 @@ namespace KRILL
 			toolTip = "#LOC_KRILL_settings_axisKeyRate_tip",
 			minValue = 10, maxValue = 300, stepSize = 10)]
 		public int axisKeyRate = 50;
-
-		// Diagnostic block at the bottom of the window: the joysticks KRILL knows by
-		// name, with their label field and where each one sits right now. Off by
-		// default, it only matters to a player with more than one stick.
-		[GameParameters.CustomParameterUI("#LOC_KRILL_settings_showDevices",
-			toolTip = "#LOC_KRILL_settings_showDevices_tip")]
-		public bool showJoystickDevices = false;
 
 		public override void SetDifficultyPreset(GameParameters.Preset preset)
 		{
@@ -98,18 +91,6 @@ namespace KRILL
 					return 12;
 				}
 				return HighLogic.CurrentGame.Parameters.CustomParams<KrillParams>().maxVisibleAxis;
-			}
-		}
-
-		public static bool ShowJoystickDevices
-		{
-			get
-			{
-				if (HighLogic.CurrentGame == null)
-				{
-					return false;
-				}
-				return HighLogic.CurrentGame.Parameters.CustomParams<KrillParams>().showJoystickDevices;
 			}
 		}
 

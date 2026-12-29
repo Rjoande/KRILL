@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using UnityEngine;
@@ -50,12 +51,15 @@ namespace KRILL
 			public int index;
 			public string name;
 			public string label;
+			/// <summary>UTC ticks of the last label change by the player; 0 = automatic label, 1 = older label that does not look automatic. The newest wins when names are shared with ELK.</summary>
+			public long date;
 		}
 
 		private static List<Device> devices;
 		private static string[] names = new string[0];
 		private static float namesRefreshedAt = -1f;
 		private static readonly HashSet<string> warnedMissing = new HashSet<string>();
+		private static readonly HashSet<string> warnedFull = new HashSet<string>();
 
 		/// <summary>Known devices in file order. Read-only use: edit through SetLabel / Forget.</summary>
 		public static IReadOnlyList<Device> Devices
@@ -64,6 +68,12 @@ namespace KRILL
 		}
 
 		// ------------------------------------------------------------ KeyCode math
+
+		/// <summary>Any joystick button, of "any joystick" (JoystickButtonN) or of a numbered one.</summary>
+		public static bool IsButton(KeyCode code)
+		{
+			return code >= KeyCode.JoystickButton0 && code <= KeyCode.Joystick8Button19;
+		}
 
 		public static bool IsSpecificButton(KeyCode code)
 		{
@@ -123,8 +133,37 @@ namespace KRILL
 			return true;
 		}
 
-		/// <summary>First word of the device name kept to the allowed characters, made unique; "JoyN" if nothing usable is left.</summary>
-		private static string DefaultLabel(string name, int index)
+		/// <summary>First word of the device name kept to the allowed characters, made unique among the other devices; "JoyN" if nothing usable is left.</summary>
+		private static string DefaultLabel(string name, int index, Device self = null)
+		{
+			string label = LabelBase(name);
+			if (label.Length == 0)
+			{
+				label = "Joy" + index;
+			}
+			if (!LabelTaken(label, self))
+			{
+				return label;
+			}
+			string stem = label.Length > MaxLabelLength - 1 ? label.Substring(0, MaxLabelLength - 1) : label;
+			for (int n = 2; n < 100; n++)
+			{
+				if (!LabelTaken(stem + n, self))
+				{
+					return stem + n;
+				}
+			}
+			return "Joy" + index;
+		}
+
+		private static bool LabelTaken(string label, Device self)
+		{
+			Device d = ByLabel(label);
+			return d != null && d != self;
+		}
+
+		/// <summary>The first word of a device name, kept to the characters a label allows, at most MaxLabelLength.</summary>
+		private static string LabelBase(string name)
 		{
 			StringBuilder sb = new StringBuilder();
 			for (int i = 0; i < name.Length && sb.Length < MaxLabelLength; i++)
@@ -144,20 +183,43 @@ namespace KRILL
 				}
 				sb.Append(c);
 			}
-			string label = sb.Length > 0 ? sb.ToString() : "Joy" + index;
-			if (ByLabel(label) == null)
+			return sb.ToString();
+		}
+
+		/// <summary>
+		/// Date for a label saved before labels had one: 0 (automatic) when it is what
+		/// DefaultLabel would give, its stem followed by digits, or "Joy" + digits;
+		/// 1 otherwise, so a name the player chose still beats an automatic one.
+		/// </summary>
+		private static long UndatedLabelDate(Device d)
+		{
+			if (d.label == DefaultLabel(d.name, d.index, d))
 			{
-				return label;
+				return 0;
 			}
-			string stem = label.Length > MaxLabelLength - 1 ? label.Substring(0, MaxLabelLength - 1) : label;
-			for (int n = 2; n < 100; n++)
+			string b = LabelBase(d.name);
+			string stem = b.Length > MaxLabelLength - 1 ? b.Substring(0, MaxLabelLength - 1) : b;
+			if (stem.Length > 0 && DigitsAfter(d.label, stem) || DigitsAfter(d.label, "Joy"))
 			{
-				if (ByLabel(stem + n) == null)
+				return 0;
+			}
+			return 1;
+		}
+
+		private static bool DigitsAfter(string label, string prefix)
+		{
+			if (label.Length <= prefix.Length || !label.StartsWith(prefix, StringComparison.Ordinal))
+			{
+				return false;
+			}
+			for (int i = prefix.Length; i < label.Length; i++)
+			{
+				if (label[i] < '0' || label[i] > '9')
 				{
-					return stem + n;
+					return false;
 				}
 			}
-			return "Joy" + index;
+			return true;
 		}
 
 		/// <summary>Renames a device's label and saves. False (nothing written) when the label is invalid or taken by another device.</summary>
@@ -166,19 +228,106 @@ namespace KRILL
 			Device d = ByIndex(index);
 			if (d == null || !IsValidLabel(label))
 			{
+				Debug.LogWarning("[KRILL] joystick " + index + " label not changed: '" + label + "' is not a valid label");
 				return false;
 			}
 			Device other = ByLabel(label);
 			if (other != null && other != d)
 			{
+				Debug.LogWarning("[KRILL] joystick " + index + " label not changed: '" + label + "' is taken by Joystick" + other.index);
 				return false;
 			}
 			if (d.label != label)
 			{
-				d.label = label;
-				Save();
+				ApplyLabel(d, label, DateTime.UtcNow.Ticks);
 			}
 			return true;
+		}
+
+		/// <summary>
+		/// Import of one label from ELK (notes: elk-integration-design.md): applied
+		/// only to a device known here, only if strictly newer, saved with the
+		/// received date. An invalid or taken label is skipped with a log line.
+		/// </summary>
+		internal static bool ImportLabel(string name, string label, long date)
+		{
+			Device d = name != null ? ByName(name.Trim()) : null;
+			if (d == null || date <= d.date)
+			{
+				return false;
+			}
+			Device other = IsValidLabel(label) ? ByLabel(label) : null;
+			if (!IsValidLabel(label) || other != null && other != d)
+			{
+				Debug.LogWarning("[KRILL] label from ELK for " + d.name + " ignored: '" + label + "' is " + (other != null ? "taken by Joystick" + other.index : "not a valid label"));
+				return false;
+			}
+			if (d.label == label)
+			{
+				d.date = date;
+				Save();
+			}
+			else
+			{
+				ApplyLabel(d, label, date);
+			}
+			return true;
+		}
+
+		private static void ApplyLabel(Device d, string label, long date)
+		{
+			// Hand-written "label.Bn" tokens in the keymaps parse only under the old
+			// label: load them now and write them back in canonical form after.
+			KrillKeymap.EnsureLoaded();
+			KrillSetKeymap.EnsureLoaded();
+			KrillAxisKeys.EnsureLoaded();
+			Debug.Log("[KRILL] joystick " + d.index + " (" + d.name + ") label: " + d.label + " -> " + label);
+			d.label = label;
+			d.date = date;
+			Save();
+			KrillKeymap.Rewrite();
+			KrillSetKeymap.Rewrite();
+			KrillAxisKeys.Rewrite();
+		}
+
+		/// <summary>
+		/// Registers a device by name alone, as a first capture would: first free
+		/// logical index, automatic label. For controllers only ELK's binds use, so
+		/// their label can be chosen here. Null when all indexes are taken.
+		/// </summary>
+		internal static Device Register(string name)
+		{
+			name = (name ?? "").Trim();
+			if (name.Length == 0)
+			{
+				return null;
+			}
+			Device d = ByName(name);
+			if (d != null)
+			{
+				return d;
+			}
+			int index = 0;
+			for (int i = 1; index == 0 && i <= MaxJoysticks; i++)
+			{
+				if (ByIndex(i) == null)
+				{
+					index = i;
+				}
+			}
+			if (index == 0)
+			{
+				if (warnedFull.Add(name))
+				{
+					Debug.LogWarning("[KRILL] all " + MaxJoysticks + " logical joystick indexes are taken: " + name + " (used by ELK) not registered, its label stays automatic");
+				}
+				return null;
+			}
+			d = new Device { index = index, name = name, label = DefaultLabel(name, index), date = 0 };
+			devices.Add(d);
+			Save();
+			Debug.Log("[KRILL] joystick registered: Joystick" + index + " = " + name + " (" + d.label + "), used by ELK");
+			return d;
 		}
 
 		/// <summary>Drops an entry: binds using its index fall back to that index taken literally.</summary>
@@ -307,7 +456,7 @@ namespace KRILL
 					Debug.LogWarning("[KRILL] all " + MaxJoysticks + " logical joystick indexes are taken: " + physical + " bound by index only");
 					return physical;
 				}
-				d = new Device { index = index, name = name, label = DefaultLabel(name, index) };
+				d = new Device { index = index, name = name, label = DefaultLabel(name, index), date = 0 };
 				devices.Add(d);
 				Save();
 				Debug.Log("[KRILL] joystick registered: Joystick" + index + " = " + name + " (" + d.label + "), now at " + k);
@@ -387,12 +536,27 @@ namespace KRILL
 					continue;
 				}
 				string label = entry.GetValue("label");
+				bool kept = IsValidLabel(label) && ByLabel(label) == null;
+				long date = -1;
+				if (!kept || !long.TryParse(entry.GetValue("date"), NumberStyles.Integer, CultureInfo.InvariantCulture, out date) || date < 0)
+				{
+					date = kept ? -1 : 0;
+				}
 				devices.Add(new Device
 				{
 					index = index,
 					name = name,
-					label = IsValidLabel(label) && ByLabel(label) == null ? label : DefaultLabel(name, index),
+					label = kept ? label : DefaultLabel(name, index),
+					date = date,
 				});
+			}
+			// Undated labels are judged once every device is in, so DefaultLabel sees them all.
+			foreach (Device d in devices)
+			{
+				if (d.date < 0)
+				{
+					d.date = UndatedLabelDate(d);
+				}
 			}
 			if (devices.Count == 0)
 			{
@@ -418,6 +582,7 @@ namespace KRILL
 				entry.AddValue("index", d.index);
 				entry.AddValue("name", d.name);
 				entry.AddValue("label", d.label);
+				entry.AddValue("date", d.date.ToString(CultureInfo.InvariantCulture));
 			}
 			Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
 			root.Save(FilePath);

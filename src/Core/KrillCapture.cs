@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace KRILL
 {
@@ -49,18 +50,22 @@ namespace KRILL
 
 		// The stock pause menu opens on PAUSE's key-UP and only then checks the input
 		// lock, while our Escape-cancel fires on key-DOWN — so the lock is held until
-		// the key-up is seen. This cap only covers a key-up that never arrives.
+		// the key-up is seen. A captured key keeps the lock until it is released too:
+		// stock polls its own keys later in the same frame, so naming or binding Space
+		// would also stage. This cap covers a key-up that never arrives (Escape) and a
+		// controller switch that stays on.
 		private const int MaxUnlockWaitFrames = 180;
 
 		public static bool IsCapturing { get; private set; }
 
-		/// <summary>True while a driver must keep calling Tick(): during a capture, or while waiting for Escape's key-up after a cancel.</summary>
+		/// <summary>True while a driver must keep calling Tick(): during a capture, or while waiting for the release of the key that ended it.</summary>
 		public static bool NeedsTick => IsCapturing || unlockWaitFramesLeft >= 0;
 
 		private static Action<KrillBind> onCaptured;
 		private static Action onCancelled;
 		private static Action onCleared;
 		private static int unlockWaitFramesLeft = -1;
+		private static KeyCode unlockWaitKey = KeyCode.Escape;
 
 		/// <summary>`cleared` (optional) runs on Delete: the caller removes the existing bind. Escape still cancels, leaving it as it was.</summary>
 		public static void Begin(Action<KrillBind> captured, Action cancelled, Action cleared = null)
@@ -70,6 +75,13 @@ namespace KRILL
 			onCaptured = captured;
 			onCancelled = cancelled;
 			onCleared = cleared;
+			// The button just clicked stays selected, and Unity "clicks" a selected
+			// button on Space, Enter or joystick button 0: capturing one of those
+			// would start the capture over.
+			if (EventSystem.current != null)
+			{
+				EventSystem.current.SetSelectedGameObject(null);
+			}
 			InputLockManager.SetControlLock(ControlTypes.ALLBUTCAMERAS, LockId);
 		}
 
@@ -82,6 +94,7 @@ namespace KRILL
 			}
 			IsCapturing = false;
 			unlockWaitFramesLeft = MaxUnlockWaitFrames;
+			unlockWaitKey = KeyCode.Escape;
 			Action cancelled = onCancelled;
 			onCaptured = null;
 			onCancelled = null;
@@ -159,7 +172,12 @@ namespace KRILL
 			if (unlockWaitFramesLeft >= 0)
 			{
 				unlockWaitFramesLeft--;
-				if (Input.GetKeyUp(KeyCode.Escape) || unlockWaitFramesLeft < 0)
+				// A captured key is let go one frame after its key-up, so stock key-up
+				// actions stay locked out as well.
+				bool released = unlockWaitKey == KeyCode.Escape
+					? Input.GetKeyUp(KeyCode.Escape)
+					: !Input.GetKey(unlockWaitKey) && !Input.GetKeyUp(unlockWaitKey);
+				if (released || unlockWaitFramesLeft < 0)
 				{
 					unlockWaitFramesLeft = -1;
 					InputLockManager.RemoveControlLock(LockId);
@@ -230,7 +248,8 @@ namespace KRILL
 				bind.modifiers.AddRange(mods);
 
 				IsCapturing = false;
-				InputLockManager.RemoveControlLock(LockId);
+				unlockWaitFramesLeft = MaxUnlockWaitFrames;
+				unlockWaitKey = physicalPrimary;
 				Action<KrillBind> captured = onCaptured;
 				onCaptured = null;
 				onCancelled = null;

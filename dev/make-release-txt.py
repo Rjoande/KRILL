@@ -9,6 +9,8 @@ Conversion rules (Markdown -> text):
   - **bold**, *italic*, `code` markers stripped
   - image lines dropped, [text](http...) -> "text (http...)", links to files
     in the repo -> just their text
+  - table rows -> bullets ("first cell: other cells, comma-separated"),
+    header and separator rows dropped
   - PAYLOAD_EDITS below rewrites the few sentences that only make sense to
     someone reading the repo rather than the unzipped mod folder
   - paragraphs and bullets re-wrapped at WIDTH columns, bullets with a
@@ -33,12 +35,17 @@ PAYLOAD = os.path.join(ROOT, "GameData", "KRILL")
 PAYLOAD_EDITS = [
     ("Copy the contents of this repository into your `GameData` folder",
      "Extract this archive's contents into your `GameData` folder"),
-    # Next to this file the licence is LICENSE.txt, not the repo's LICENSE.
-    ("[MIT](LICENSE).", "MIT. See LICENSE.txt."),
+    # Next to this file the licence is LICENSE.txt, not the repo's LICENSE,
+    # and the icons' licence sits next to them in Textures.
+    ("[MIT](LICENSE)", "MIT (LICENSE.txt)"),
+    ("[CC BY-SA 4.0](GameData/KRILL/Textures/LICENSE.txt)",
+     "CC BY-SA 4.0 (Textures/LICENSE.txt)"),
 ]
 
-IMAGE_LINE = re.compile(r"^\s*!\[[^\]]*\]\([^)]*\)\s*$")
+# A line of images only: plain ones, and linked ones such as the badge row.
+IMAGE_LINE = re.compile(r"^\s*(\[?!\[[^\]]*\]\([^)]*\)(\]\([^)]*\))?\s*)+$")
 LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
+TABLE_SEPARATOR = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
 
 
 def delink(text):
@@ -78,6 +85,7 @@ def blank_before(out):
 def convert_readme(md):
     out = []
     para = []
+    in_table = False  # the first row of a table is its header, dropped
     for raw in md.splitlines():
         line = raw.rstrip()
         if not line.strip() or IMAGE_LINE.match(line):
@@ -95,6 +103,17 @@ def convert_readme(md):
             title = strip_inline(line[3:].strip())
             out += [title, "-" * len(title), ""]
             continue
+        if line.lstrip().startswith("|"):
+            flush_para(out, para)
+            if TABLE_SEPARATOR.match(line):
+                continue
+            cells = [strip_inline(c.strip()) for c in line.strip().strip("|").split("|")]
+            if in_table:
+                out += wrap("%s: %s" % (cells[0], ", ".join(cells[1:])),
+                            initial_indent="- ", subsequent_indent="  ")
+            in_table = True
+            continue
+        in_table = False
         m = re.match(r"^(\s*)- (.*)$", line)
         if m:
             flush_para(out, para)

@@ -90,6 +90,30 @@ namespace KRILL
 			return true;
 		}
 
+		/// <summary>The same bind on the codes its devices have right now (KrillJoysticks.Physical), or null when a key sits on a joystick that is not connected.</summary>
+		public KrillBind ToPhysical()
+		{
+			if (IsNone)
+			{
+				return null;
+			}
+			KrillBind p = new KrillBind { primary = KrillJoysticks.Physical(primary) };
+			if (p.primary == KeyCode.None)
+			{
+				return null;
+			}
+			for (int i = 0; i < modifiers.Count; i++)
+			{
+				KeyCode mod = KrillJoysticks.Physical(modifiers[i]);
+				if (mod == KeyCode.None)
+				{
+					return null;
+				}
+				p.modifiers.Add(mod);
+			}
+			return p;
+		}
+
 		/// <summary>Human-readable form for logs and the UI, e.g. "LeftShift+J" or "VKBsim.B10" for a joystick known by name.</summary>
 		public string Describe()
 		{

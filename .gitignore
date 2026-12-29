@@ -32,3 +32,6 @@ Thumbs.db
 
 # release zip config for 000_MASTER/tools/make_release.py (local)
 release.json
+
+# Full-size screenshot originals stay local (standard-mod 4.4)
+dev/20260724224433_1.jpg

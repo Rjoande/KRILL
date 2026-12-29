@@ -1,9 +1,14 @@
-# KRILL - Kerbal Rebindable Inputs & Limitless groups
+![KRILL - Kerbal Rebindable Inputs & Limitless groups](https://rjoande.github.io/headers/krill.jpg)
+
+[![CKAN](https://img.shields.io/badge/CKAN-indexed-3fa34d?labelColor=1b2130)](https://github.com/KSP-CKAN/CKAN-meta/tree/master/KRILL)
+[![Version](https://img.shields.io/github/v/release/Rjoande/KRILL?include_prereleases&label=version&labelColor=1b2130&color=f2a541)](https://github.com/Rjoande/KRILL/releases)
+
+# Kerbal Rebindable Inputs & Limit-Less (KRILL) Action Groups
 
 A Kerbal Space Program mod that extends the stock action-group system past its 10-group limit transparently. Groups 11 and up work exactly like
 groups 1-10 always have: same 5 override sets, same activation semantics, same career gate (the KRILL button shows up once your VAB/SPH unlocks custom action groups). If you already know how to use stock action groups, you already know how to use KRILL. The same goes for controller axes: stock stops at four custom axis groups, KRILL keeps counting.
 
-![KRILL logo](dev/header_KRILL1.png)
+![The KRILL window in the editor](https://raw.githubusercontent.com/Rjoande/KRILL/main/docs/images/editor-window.jpg)
 
 ## What it does
 
@@ -11,8 +16,10 @@ groups 1-10 always have: same 5 override sets, same activation semantics, same c
 - **Full symmetry with the 5 stock override sets** (Default + 4): every extended group can be assigned differently per set, exactly like stock groups 1-10 already are.
 - **A single 3-column window** (Action Groups | Parts | Actions), usable in the VAB/SPH and in flight: pick a group, pick a part, pick an action. No scrolling through six different screens.
 - **A global player keymap with "press it now" capture**: click Capture, press the key or joystick button you want, done. Works with keyboard keys and joystick buttons interchangeably, including layered modifier combinations for extended groups.
-- **Joystick buttons follow the device, not its number**: Windows hands out joystick numbers in a different order from one launch to the next, so a plain `Joystick2Button5` would land on whichever stick is number 2 today. A captured button is tied to the device's name instead, resolved every time it is polled, and shown as `VKBsim.B5`. The devices and their short labels live in `PluginData/devices.cfg`; an optional block at the bottom of the window (difficulty settings page) lets you rename a label, see where each device sits right now, or forget one. An unplugged device's binds simply do nothing until it is back. Groups 1-10 keep stock's own number-based key.
-- **Non-blocking conflict warnings**: if a key is already in use by another KRILL bind or by a stock keybind, you're told exactly what — nothing is ever silently overwritten or blocked.
+- **Joystick buttons follow the device, not its number**: Windows hands out joystick numbers in a different order from one launch to the next, so a plain `Joystick2Button5` would land on whichever stick is number 2 today. A captured button is tied to the device's name instead, resolved every time it is polled, and shown as `VKBsim.B5`. The devices and their short labels live in `PluginData/devices.cfg`; the **Keys and controllers** section at the bottom of the window lets you rename a label, see where each device sits right now, or forget one. An unplugged device's binds simply do nothing until it is back. Groups 1-10 keep stock's own number-based key.
+- **Names for your keys**: the same section lists every key and button KRILL uses, and what for, each with a name field (up to 20 characters); **Name a key…** adds any other key or combination to the list. Name `VKBsim.B10` "Lasers" and the window shows `Lasers (VKBsim.B10)`; a combination without a name of its own is built from its keys' names (`LeftShift+Lasers`). Names are global, in `PluginData/inputnames.cfg`, and belong to the key: whatever you bind to it shows that name.
+- **Non-blocking conflict warnings**: if a key is already in use by another KRILL bind, by an [ELK](https://github.com/Rjoande/ELK) hotkey or by a stock keybind, you're told exactly what — nothing is ever silently overwritten or blocked.
+- **Works with [ELK](https://github.com/Rjoande/ELK)** (Extended Logic Keys, same author; 1.4.0 or later): with both installed, keys and joysticks are named in KRILL only. The Keys and controllers section also lists the keys ELK uses, and the controllers only ELK knows, so you can name them here; ELK shows KRILL's names the next time its window opens or you change scene. Names you had already given in ELK are carried over the first time KRILL starts with it, and nothing is lost if you remove either mod. The KRILL button is in the Space Center too, where the window shows only the Keys and controllers section.
 - **Jump directly to any set** with its own dedicated key, independent of whichever set happens to be active right now (stock's F6/F7 only step through sets one at a time).
 - **A manual Trigger button**, to fire a group instantly in flight without touching its key at all (useful for testing a setup before binding it).
 - **Three actuation kinds per extended group** (per set): **Pulse** (default — fires once per press, like any stock group), **Toggle** (keeps a persisted on/off state you can also set by hand from the window, e.g. to resync after changing a part from its right-click menu) and **Hold** (active only while the key or the Trigger button is physically held, like stock's own Brakes).
@@ -64,6 +71,8 @@ A few tested ways around it, using your device's own mapping software:
 - While the mouse is over the KRILL window, stock's own custom axes 1-4 stop reading the controller (stock pauses them whenever a UI holds the input lock, its own Input screen included); KRILL's extended axes keep following.
 - Not a KRILL bug, but easy to blame on it: in the stock editor's axis options, the **speed slider can show absurd percentages** (e.g. 66600 %) on systems whose locale uses a comma as decimal separator. Stock parses its own speed table with the system culture. KRILL's own speed steps are stored as numbers and are unaffected.
 
+What changed in each release is in the [CHANGELOG](https://github.com/Rjoande/KRILL/blob/main/CHANGELOG.md); what is planned next is in the [ROADMAP](https://github.com/Rjoande/KRILL/blob/dev/ROADMAP.md).
+
 ## Sending logs and screenshots
 
 If a bug is hard to describe, files help more than words. Zip them and upload the archive here — no account needed:
@@ -79,7 +88,7 @@ Useful files, in order of importance:
   - Windows: `%USERPROFILE%\AppData\LocalLow\Squad\Kerbal Space Program\Player.log`
   - Linux: `~/.config/unity3d/Squad/Kerbal Space Program/Player.log`
   - macOS: `~/Library/Logs/Unity/Player.log`
-- the whole `GameData/KRILL/PluginData/` folder: your key, set-jump, axis and joystick maps (`keymap.cfg`, `setkeymap.cfg`, `axiskeymap.cfg`, `axiskeys.cfg`, `devices.cfg`), when a key, button or axis misbehaves;
+- the whole `GameData/KRILL/PluginData/` folder: your key, set-jump, axis and joystick maps (`keymap.cfg`, `setkeymap.cfg`, `axiskeymap.cfg`, `axiskeys.cfg`, `devices.cfg`, `inputnames.cfg`), when a key, button or axis misbehaves;
 - `settings.cfg`, in the KSP folder: stock's keys for groups 1-10, its custom axes 1-4 and the action sets switch;
 - `GameData/ModuleManager.ConfigCache`, when KRILL is missing from some parts (it is added to every part by a ModuleManager patch);
 - screenshots (F1, saved in `Screenshots/`), ideally with the KRILL window open;
@@ -91,7 +100,15 @@ Please reproduce the problem in a fresh game session first, then quit KSP before
 
 ## License
 
-[MIT](LICENSE).
+| Material | License | Author |
+|---|---|---|
+| Code, configs and localization | [MIT](LICENSE) | Rjoande |
+| Toolbar icons | [CC BY-SA 4.0](GameData/KRILL/Textures/LICENSE.txt) | Rjoande |
+| Logo, header and promotional images (repository only) | [CC BY-SA 4.0](dev/LICENSE.txt) | Rjoande |
+
+In screenshots only the KRILL window is covered, not the game graphics.
+
+Kerbal Space Program, the Kerbals and all related characters, names, marks and settings belong to their respective owners. They appear here as fan content and are not covered by this license. This project is not affiliated with or endorsed by the owners of Kerbal Space Program.
 
 ## Credits
 
