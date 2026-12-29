@@ -1,11 +1,5 @@
 # Changelog
 
-## [Unreleased]
-
-### Changed
-
-- The toolbar icons are MIT again, like the rest of the mod.
-
 ## v0.4.0
 
 ### Added
@@ -20,7 +14,6 @@
 
 - The joysticks known by name are always available in a new "Keys and controllers" section at the bottom of the window, which also lists every key KRILL uses; the setting that showed them is gone.
 - The mod is now shown as "KRILL Action Groups" in the window title, the settings page and the toolbar.
-- The toolbar icons are now licensed CC BY-SA 4.0; code and configs stay MIT.
 
 ### For modders
 
