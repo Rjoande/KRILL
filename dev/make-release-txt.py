@@ -35,11 +35,8 @@ PAYLOAD = os.path.join(ROOT, "GameData", "KRILL")
 PAYLOAD_EDITS = [
     ("Copy the contents of this repository into your `GameData` folder",
      "Extract this archive's contents into your `GameData` folder"),
-    # Next to this file the licence is LICENSE.txt, not the repo's LICENSE,
-    # and the icons' licence sits next to them in Textures.
+    # Next to this file the licence is LICENSE.txt, not the repo's LICENSE.
     ("[MIT](LICENSE)", "MIT (LICENSE.txt)"),
-    ("[CC BY-SA 4.0](GameData/KRILL/Textures/LICENSE.txt)",
-     "CC BY-SA 4.0 (Textures/LICENSE.txt)"),
 ]
 
 # A line of images only: plain ones, and linked ones such as the badge row.
