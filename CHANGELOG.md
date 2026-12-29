@@ -1,11 +1,5 @@
 # Changelog
 
-## [Unreleased]
-
-### Changed
-
-- The toolbar icons are MIT again, like the rest of the mod.
-
 ## v0.4.0
 
 ### Added
