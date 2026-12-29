@@ -2023,17 +2023,21 @@ namespace KRILL.UI
 			public KrillBind bind;
 			public string key;
 			public string raw;
+			public bool pinned;
 			public readonly List<string> uses = new List<string>();
 		}
 
 		/// <summary>
 		/// The fold section at the bottom: the joysticks known by name (label, device,
-		/// where it is now, Forget) and every key KRILL uses, each with its name field.
+		/// where it is now, Forget) and every key KRILL uses or the player named, each
+		/// with its name field.
 		/// A name belongs to the key, so a key used in several places has one row.
 		/// </summary>
 		private void BuildInputsSection()
 		{
 			List<InputRow> rows = CollectInputRows();
+			AddNamedRows(rows);
+			PinNamingRow(rows);
 			IReadOnlyList<KrillJoysticks.Device> devices = KrillJoysticks.Devices;
 
 			GameObject block = KrillUi.Go("Inputs", contentHost);
@@ -2087,7 +2091,7 @@ namespace KRILL.UI
 				}
 			}
 
-			BuildSubHeader(box, Loc(KrillElkBridge.ListsElkBinds ? "#LOC_KRILL_ui_inputsHeaderElk" : "#LOC_KRILL_ui_inputsHeader"));
+			BuildKeysHeader(box, Loc(KrillElkBridge.ListsElkBinds ? "#LOC_KRILL_ui_inputsHeaderElk" : "#LOC_KRILL_ui_inputsHeader"));
 			if (rows.Count == 0)
 			{
 				Text none = KrillUi.Label(box, Loc("#LOC_KRILL_ui_inputsNone"), 11, KrillUi.Muted);
@@ -2190,7 +2194,7 @@ namespace KRILL.UI
 			KrillUi.Horizontal(row, 0, 8f);
 			KrillUi.Size(row, -1f, RowHeight - 3f);
 
-			Text keyText = KrillUi.Label(row.transform, r.raw, 11, KrillUi.Tan);
+			Text keyText = KrillUi.Label(row.transform, r.raw, 11, r.pinned ? KrillUi.GreenHi : KrillUi.Tan);
 			KrillUi.Size(keyText.gameObject, InputKeyWidth, 20f);
 			KrillUi.ClipText(keyText);
 
@@ -2203,6 +2207,10 @@ namespace KRILL.UI
 				nameField.characterLimit = KrillInputNames.MaxNameLength;
 				// Without a name of its own the field shows, greyed, what the window shows instead.
 				KrillUi.Placeholder(nameField, r.bind != null ? KrillInputNames.Display(r.bind) : r.raw);
+				if (r.pinned && focusNamingField)
+				{
+					namingFieldToFocus = nameField;
+				}
 			}
 			else
 			{
@@ -2382,6 +2390,7 @@ namespace KRILL.UI
 				KrillAxisCapture.Tick();
 				return;
 			}
+			FocusNamingField();
 			if (pickerKind == PickerKind.PickingPart)
 			{
 				HandlePartPicking();

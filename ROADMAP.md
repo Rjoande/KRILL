@@ -4,8 +4,7 @@ Planned changes. Nothing here is a promise: order and scope may change.
 
 ## Next
 
-### Add
-- Name a key: give a name to any key or combination, even one KRILL does not use.
+- Nothing planned.
 
 ## Later
 

@@ -4,7 +4,7 @@
 
 ### Added
 
-- Keys and buttons can be given a name (up to 20 characters), shown in the window in place of the key, e.g. `Lasers (VKBsim.B10)`.
+- Any key, button or combination can be given a name (up to 20 characters), shown in the window in place of the key, e.g. `Lasers (VKBsim.B10)`; "Name a key…" adds the ones KRILL does not use.
 - Key conflict warnings also cover ELK's keys, and ELK warns about KRILL's.
 - ELK shows KRILL's controller labels and key names, and keys used only by ELK can be named in KRILL.
 - Key and controller names already given in ELK are carried over when KRILL is installed.

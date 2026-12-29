@@ -35,11 +35,12 @@ What it does
   forget one. An unplugged device's binds simply do nothing until it is back.
   Groups 1-10 keep stock's own number-based key.
 - Names for your keys: the same section lists every key and button KRILL uses,
-  and what for, each with a name field (up to 20 characters). Name VKBsim.B10
-  "Lasers" and the window shows Lasers (VKBsim.B10); a combination without a
-  name of its own is built from its keys' names (LeftShift+Lasers). Names are
-  global, in PluginData/inputnames.cfg, and belong to the key: whatever you
-  bind to it shows that name.
+  and what for, each with a name field (up to 20 characters); Name a key… adds
+  any other key or combination to the list. Name VKBsim.B10 "Lasers" and the
+  window shows Lasers (VKBsim.B10); a combination without a name of its own is
+  built from its keys' names (LeftShift+Lasers). Names are global, in
+  PluginData/inputnames.cfg, and belong to the key: whatever you bind to it
+  shows that name.
 - Non-blocking conflict warnings: if a key is already in use by another KRILL
   bind, by an ELK (https://github.com/Rjoande/ELK) hotkey or by a stock
   keybind, you're told exactly what — nothing is ever silently overwritten or
@@ -250,7 +251,16 @@ is fine. Files are deleted once the issue is closed.
 License
 -------
 
-MIT. See LICENSE.txt.
+- Code, configs and localization: MIT (LICENSE.txt), Rjoande
+- Toolbar icons: CC BY-SA 4.0 (Textures/LICENSE.txt), Rjoande
+- Logo, header and promotional images (repository only): CC BY-SA 4.0, Rjoande
+
+In screenshots only the KRILL window is covered, not the game graphics.
+
+Kerbal Space Program, the Kerbals and all related characters, names, marks and
+settings belong to their respective owners. They appear here as fan content
+and are not covered by this license. This project is not affiliated with or
+endorsed by the owners of Kerbal Space Program.
 
 Credits
 -------

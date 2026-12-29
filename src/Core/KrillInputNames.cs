@@ -195,6 +195,21 @@ namespace KRILL
 			return key != null && entries.TryGetValue(key, out Entry e) && e.name.Length > 0 ? e.name : null;
 		}
 
+		/// <summary>Every key (shared form) that has a name now, removed names excluded.</summary>
+		public static List<string> NamedKeys()
+		{
+			EnsureLoaded();
+			List<string> keys = new List<string>();
+			foreach (KeyValuePair<string, Entry> kv in entries)
+			{
+				if (kv.Value.name.Length > 0)
+				{
+					keys.Add(kv.Key);
+				}
+			}
+			return keys;
+		}
+
 		/// <summary>Sets or removes (empty) the name of a key and saves, dated now. False, nothing written, when the name is not allowed.</summary>
 		public static bool SetName(string key, string name)
 		{
