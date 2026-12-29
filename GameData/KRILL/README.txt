@@ -251,11 +251,8 @@ is fine. Files are deleted once the issue is closed.
 License
 -------
 
-- Code, configs and localization: MIT (LICENSE.txt), Rjoande
-- Toolbar icons: CC BY-SA 4.0 (Textures/LICENSE.txt), Rjoande
-- Logo, header and promotional images (repository only): CC BY-SA 4.0, Rjoande
-
-In screenshots only the KRILL window is covered, not the game graphics.
+MIT (LICENSE.txt) for everything: code, configs, localization and artwork. In
+screenshots only the KRILL window is covered, not the game graphics.
 
 Kerbal Space Program, the Kerbals and all related characters, names, marks and
 settings belong to their respective owners. They appear here as fan content
