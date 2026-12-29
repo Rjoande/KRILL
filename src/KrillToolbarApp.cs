@@ -21,7 +21,7 @@ namespace KRILL
 	public class KrillToolbarApp : MonoBehaviour
 	{
 		internal const string MODID = "KRILL_NS";
-		internal const string MODNAME = "KRILL";
+		internal const string MODNAME = "KRILL Action Groups";
 
 		private ToolbarControl toolbarControl;
 

@@ -1,11 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## v0.4.0
 
 ### Added
 
 - Any key, button or combination can be given a name (up to 20 characters), shown in the window in place of the key, e.g. `Lasers (VKBsim.B10)`; "Name a key…" adds the ones KRILL does not use.
-- Key conflict warnings also cover ELK's keys, and ELK warns about KRILL's.
+- With ELK 1.4.0 or later, key conflict warnings also cover ELK's keys, and ELK warns about KRILL's.
 - ELK shows KRILL's controller labels and key names, and keys used only by ELK can be named in KRILL.
 - Key and controller names already given in ELK are carried over when KRILL is installed.
 - The KRILL window opens in the Space Center too, with the keys and controllers section.
@@ -13,6 +13,7 @@
 ### Changed
 
 - The joysticks known by name are always available in a new "Keys and controllers" section at the bottom of the window, which also lists every key KRILL uses; the setting that showed them is gone.
+- The mod is now shown as "KRILL Action Groups" in the window title, the settings page and the toolbar.
 - The toolbar icons are now licensed CC BY-SA 4.0; code and configs stay MIT.
 
 ### For modders

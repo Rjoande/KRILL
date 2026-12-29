@@ -46,14 +46,14 @@ What it does
   keybind, you're told exactly what — nothing is ever silently overwritten or
   blocked.
 - Works with ELK (https://github.com/Rjoande/ELK) (Extended Logic Keys, same
-  author): with both installed, keys and joysticks are named in KRILL only.
-  The Keys and controllers section also lists the keys ELK uses, and the
-  controllers only ELK knows, so you can name them here; ELK shows KRILL's
-  names the next time its window opens or you change scene. Names you had
-  already given in ELK are carried over the first time KRILL starts with it,
-  and nothing is lost if you remove either mod. The KRILL button is in the
-  Space Center too, where the window shows only the Keys and controllers
-  section.
+  author; 1.4.0 or later): with both installed, keys and joysticks are named
+  in KRILL only. The Keys and controllers section also lists the keys ELK
+  uses, and the controllers only ELK knows, so you can name them here; ELK
+  shows KRILL's names the next time its window opens or you change scene.
+  Names you had already given in ELK are carried over the first time KRILL
+  starts with it, and nothing is lost if you remove either mod. The KRILL
+  button is in the Space Center too, where the window shows only the Keys and
+  controllers section.
 - Jump directly to any set with its own dedicated key, independent of
   whichever set happens to be active right now (stock's F6/F7 only step
   through sets one at a time).

@@ -1,5 +1,5 @@
 {
-    "NAME": "KRILL",
+    "NAME": "KRILL Action Groups",
     "URL": "https://raw.githubusercontent.com/Rjoande/KRILL/main/GameData/KRILL/KRILL.version",
     "DOWNLOAD": "https://github.com/Rjoande/KRILL/releases/latest",
     "GITHUB": {
@@ -9,8 +9,8 @@
     },
     "VERSION": {
         "MAJOR": 0,
-        "MINOR": 3,
-        "PATCH": 4
+        "MINOR": 4,
+        "PATCH": 0
     },
     "KSP_VERSION": {
         "MAJOR": 1,

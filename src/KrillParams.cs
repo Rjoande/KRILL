@@ -5,7 +5,7 @@ using KSP.Localization;
 namespace KRILL
 {
 	/// <summary>
-	/// KRILL section in the stock settings page (Difficulty -> KRILL), so global
+	/// KRILL section in the stock settings page (Difficulty -> KRILL Action Groups), so global
 	/// options never need a hand-edited cfg. The caps are pure UI bounds: data
 	/// above a cap is hidden, never touched or dropped.
 	/// </summary>
@@ -14,7 +14,7 @@ namespace KRILL
 		public override string Title => Localizer.Format("#LOC_KRILL_settings_title");
 		public override GameParameters.GameMode GameMode => GameParameters.GameMode.ANY;
 		public override string Section => "KRILL";
-		public override string DisplaySection => "KRILL";
+		public override string DisplaySection => Title;
 		public override int SectionOrder => 1;
 		public override bool HasPresets => false;
 

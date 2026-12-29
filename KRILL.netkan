@@ -1,5 +1,6 @@
 spec_version: v1.4
 identifier: KRILL
+name: KRILL Action Groups
 $kref: '#/ckan/github/Rjoande/KRILL'
 $vref: '#/ckan/ksp-avc'
 x_netkan_version_edit: '^[vV]?(?<version>.+)$'
